@@ -1,5 +1,5 @@
 // Calculs purs, sans accès à la page : testés dans tests/logic.test.js.
-import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, CABLES, CARDIO, VARIATIONS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES, METS, CARDIO_MAX, YOGA } from './program.js';
+import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, CABLES, CARDIO, VARIATIONS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES, METS, CARDIO_MAX, YOGA, PPL, REAR, PHRASES } from './program.js';
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId.get(id);
@@ -65,12 +65,13 @@ function pending(done, keys) {
 const workoutsOf = (sessions) => chrono(sessions).map((s) => s.workout);
 
 // Une séance maison compte comme une séance en salle.
-export const nextWorkout = (sessions, days = 3) => pending(workoutsOf(sessions), SPLITS[days].keys)[0];
+export const keysOf = (days, split) => (split === 'ppl' ? PPL : SPLITS[days].keys);
+export const nextWorkout = (sessions, days = 3, split = null) => pending(workoutsOf(sessions), keysOf(days, split))[0];
 
 // Séances faites cette semaine, celles qui restent, et parmi elles celles reportées de la semaine précédente.
 // Le nombre de séances par semaine ne change pas : une séance manquée passe en premier et décale les suivantes.
-export function weekPlan(sessions, days, now) {
-  const { keys } = SPLITS[days];
+export function weekPlan(sessions, days, now, split = null) {
+  const keys = keysOf(days, split);
   const plan = (monday) => {
     const from = dayKey(monday), to = dayKey(addDays(monday, 7));
     const past = chrono(sessions).filter((s) => dayKey(s.start) < to), done = workoutsOf(past.filter((s) => dayKey(s.start) >= from));
@@ -80,15 +81,19 @@ export function weekPlan(sessions, days, now) {
   };
   const monday = weekStart(now), { done, left } = plan(monday);
   const started = sessions.some((s) => dayKey(s.start) < dayKey(monday));
-  const late = started ? plan(addDays(monday, -7)).left.filter((k) => !done.includes(k) && left.includes(k)) : [];
+  const late = started ? [...new Set(plan(addDays(monday, -7)).left)].filter((k) => !done.includes(k) && left.includes(k)) : [];
   return { done, left, late };
 }
+
+// Phrase du jour : elle change à minuit, heure du téléphone.
+export const phraseOf = (now) => PHRASES[daysBetween(new Date(2026, 0, 1), now) % PHRASES.length];
 
 // Même zone travaillée hier ou aujourd'hui ?
 export function needsRest(sessions, workout, now) {
   const last = lastSession(sessions);
   if (!last || daysBetween(last.start, now) > 1) return false;
-  const a = WORKOUTS[last.workout].zone, b = WORKOUTS[workout].zone;
+  const x = WORKOUTS[last.workout], y = WORKOUTS[workout], a = x.zone, b = y.zone;
+  if (x.partie && y.partie) return x.partie === y.partie;
   return a === b || a === 'tout' || b === 'tout';
 }
 
@@ -226,7 +231,8 @@ export function resolveSlots(workout, profile, gear = 'mixte', swaps = {}, sessi
   const used = new Set();
   const near = (id, bodyweight) => {
     const { group } = exercise(id);
-    const ok = (e) => e.group === group && e.id !== id && !used.has(e.id) && !avoided(e.id, pains);
+    const ok = (e) => e.group === group && e.id !== id && !used.has(e.id) && !avoided(e.id, pains)
+      && !(workout === 'T' && group === 'Épaules' && !REAR.includes(e.id));
     const loaded = EXERCISES.filter((e) => ok(e) && !e.home && (gear !== 'libre' || gearOf(e) === 'libre'));
     return (loaded.find((e) => e.id === FREE[id]) || loaded[0] || (bodyweight && EXERCISES.find((e) => ok(e) && e.home && !e.station)))?.id ?? null;
   };
@@ -509,10 +515,11 @@ export const ACCENTS = {
 // Mélange de deux couleurs, calculé ici car les anciens iPhone ne savent pas le faire en CSS.
 export const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
 
-export const NOTE_MAX = 200;
+export const NOTE_MAX = 200, NAME_MAX = 20;
+export const cleanName = (t) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim() : '');
 export const emptyState = () => ({
   version: 1, profile: null, sessions: [], weights: {}, stretches: [],
-  minutes: 60, place: 'salle', cardio: true, cardioMinutes: null, kcal: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {}, accent: 'jaune', style: 'classique', sound: 'vagues',
+  minutes: 60, place: 'salle', cardio: true, cardioMinutes: null, kcal: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {}, accent: 'jaune', name: '', style: 'classique', sound: 'vagues',
   active: null, exportedAt: null,
 });
 
@@ -525,6 +532,7 @@ export function profileOf(state) {
 const validProfile = (p) => p && typeof p.kg === 'number' && p.kg >= 20 && p.kg <= 400
   && Number.isInteger(p.level) && Boolean(LEVELS[p.level]) && Object.hasOwn(SPLITS, p.days)
   && (p.goal === undefined || Object.hasOwn(GOALS, p.goal))
+  && (p.split == null || p.split === 'ppl')
   && (p.focus == null || Object.hasOwn(FOCUS, p.focus))
   && (p.pains === undefined || (Array.isArray(p.pains) && p.pains.every((x) => Object.hasOwn(PAINS, x))))
   && (p.target == null || (typeof p.target === 'number' && p.target >= 20 && p.target <= 400));
@@ -571,8 +579,9 @@ export function readBackup(data) {
   const p = data.profile;
   return {
     ...emptyState(), sessions, weights, stretches,
-    profile: p ? { kg: p.kg, level: p.level, days: Number(p.days), goal: p.goal ?? 'muscle', target: p.target ?? null, focus: p.focus ?? null, pains: p.pains ?? [] } : null,
+    profile: p ? { kg: p.kg, level: p.level, days: Number(p.days), goal: p.goal ?? 'muscle', target: p.target ?? null, focus: p.focus ?? null, split: p.split ?? null, pains: p.pains ?? [] } : null,
     minutes: DURATIONS.includes(data.minutes) ? data.minutes : 60,
+    name: cleanName(data.name),
     sound: ['vagues', 'pluie', 'nappe', 'cloche', 'coupe'].includes(data.sound) ? data.sound : 'vagues',
     style: data.style === 'verre' ? 'verre' : 'classique',
     accent: Object.hasOwn(ACCENTS, data.accent) ? data.accent : 'jaune',

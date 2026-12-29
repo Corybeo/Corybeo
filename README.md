@@ -2,7 +2,8 @@
 
 Appli web de suivi de musculation, pensée pour l'iPhone. Elle s'installe sur l'écran d'accueil, marche sans réseau et garde les données sur le téléphone.
 
-- **Programme** : 2 à 4 séances par semaine, de 45 min, 1 h ou 1 h 30. Corps entier à 2 ou 3 séances, haut et bas du corps à 4. Charges de départ estimées d'après le poids et le niveau.
+- **Programme** : 2 à 4 séances par semaine, de 45 min, 1 h ou 1 h 30. Corps entier à 2 ou 3 séances, haut et bas du corps à 4, ou Push Pull Legs au choix dans les réglages. Charges de départ estimées d'après le poids et le niveau.
+- **Accueil** : prénom facultatif et phrase du jour (`PHRASES`, à la fin de `program.js`).
 - **Objectifs** : prise de muscle, perte de poids, force, remise en forme ou souplesse. L'objectif règle les répétitions, les repos, la durée du cardio et la durée des étirements. Poids cible facultatif, par étapes de 10 % au plus.
 - **Cardio** : en premier dans chaque séance (3 à 10 min conseillées, réglable de 5 à 60 min), sur la machine de son choix. Une option le retire, et on peut le passer pendant la séance.
 - **Matériel** : haltères, barre, station de câbles, machines et barre fixe. Chaque séance mélange poids libres et machines. Un réglage permet de n'utiliser que des poids libres, et chaque exercice peut être remplacé.

@@ -73,7 +73,7 @@ function applyAccent() {
   document.documentElement.dataset.style = state.style === 'verre' ? 'verre' : 'classique';
 }
 
-let shownOpen = null;
+let shownOpen = null, shownDay = null;
 function render(top = false) {
   view.innerHTML = { seance: !state.profile ? onboardingView : !state.active ? homeView : state.active.type === 'yoga' ? yogaView : state.active.type === 'stretch' ? stretchView : sessionView, calendrier: calendarView, progres: progressView, poids: weightView, reglages: settingsView }[ui.tab]();
   $('#tabs').innerHTML = Object.entries(TABS).map(([k, t]) =>
@@ -83,7 +83,7 @@ function render(top = false) {
   if (top) scrollTo(0, 0);
   // Un autre bloc vient de s'ouvrir : on l'amène sous l'en-tête, au lieu de garder l'ancienne position.
   else if (ui.tab === 'seance' && state.active && ui.open !== null && ui.open !== shownOpen) $('.ex.open:not(.map)')?.scrollIntoView({ block: 'start' });
-  shownOpen = ui.open;
+  shownOpen = ui.open; shownDay = L.dayKey(new Date());
 }
 
 /* ---------- Séance ---------- */
@@ -94,6 +94,7 @@ function onboardingView() {
   return `<h1>Ton programme</h1>
     <p>Quelques infos pour estimer tes charges de départ et répartir tes séances. Tu peux tout changer ensuite.</p>
     <form class="stackform" data-submit="profile">
+      <label class="field">Ton prénom, facultatif<input name="prenom" autocomplete="given-name" maxlength="${L.NAME_MAX}" value="${esc(f.name ?? '')}"></label>
       <label class="field">Ton poids (kg)<input name="kg" inputmode="decimal" autocomplete="off" placeholder="70" required value="${f.kg ?? ''}"></label>
       ${goalChoice('form-goal', f.goal)}
       ${levelChoice('form-level', f.level)}
@@ -109,6 +110,7 @@ const goalAllowed = (goal) => goal !== 'perte' || confirm('La perte de poids est
 const painsChoice = (act, list) => `<fieldset class="choice"><legend>Douleurs à ménager, facultatif</legend>${Object.entries(PAINS).map(([k, x]) =>
   `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${list.includes(k)}">${x.name}</button>`).join('')}</fieldset>
   ${list.length ? '<p class="fine">Les exercices les plus à risque sont écartés. Cela ne remplace pas l’avis d’un médecin ou d’un kiné, surtout si la douleur dure.</p>' : ''}`;
+const keepForm = () => { ui.form.kg = $('[name=kg]').value; ui.form.name = $('[name=prenom]').value; };
 const flip = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 const levelChoice = (act, v) => choice('Niveau', act, LEVELS.map((l, i) => [i, `${l.name}<small>${l.hint}</small>`]), v);
 const daysChoice = (act, v) => choice('Séances par semaine', act, Object.keys(SPLITS).map((d) => [d, d]), v);
@@ -121,7 +123,7 @@ const softOf = (a) => Math.round((a.mobility || []).filter((x) => x.done).length
 const kcalText = (session, start) => { const n = state.kcal === false ? 0 : L.caloriesOf(session, L.weightOn(state, start)); return n ? `environ ${n} kcal` : ''; };
 const cardioList = (place) => L.cardioFor(place, L.profileOf(state).pains);
 const cardioPick = () => { const list = cardioList(state.place); return list.find((c) => c.id === state.cardioId) || list[0]; };
-const currentWorkout = () => ui.workout || L.nextWorkout(state.sessions, state.profile.days);
+const currentWorkout = () => ui.workout || L.nextWorkout(state.sessions, state.profile.days, state.profile.split);
 const currentPlan = (workout) => L.buildPlan({
   workout, place: state.place, minutes: state.minutes, stretch: stretchTime(), cardio: cardioTime(), profile: L.profileOf(state),
   sessions: state.sessions, gear: state.gear, swaps: state.swaps, superset: state.superset,
@@ -137,13 +139,13 @@ function homeView() {
   const w = currentWorkout(), info = WORKOUTS[w], p = L.profileOf(state), { days } = state.profile;
   const { items, light, recovery } = currentPlan(w);
   const last = L.lastSession(state.sessions);
-  const week = L.weekPlan(state.sessions, days, new Date());
+  const week = L.weekPlan(state.sessions, days, new Date(), state.profile.split);
   const est = L.estimateMinutes(items, stretchTime() + cardioTime(), p);
   const groups = [...new Set(items.map((x) => L.exercise(x.ex).group))];
   const kcal = kcalText({ entries: items, cardio: cardioTime() ? [{ id: cardioPick().id, minutes: cardioTime() }] : [], soft: stretchTime() + (state.mobility ? 4 : 0), place: state.place, phase: p.phase, goal: p.goal }, new Date());
   const since = state.sessions.filter((s) => !state.exportedAt || s.end > state.exportedAt).length;
   return `
-    <section class="next"><header class="hero"><div>${plate(w, 'big')}<h1>${info.name}</h1><p>${groups.map((g, i) => (i ? g.toLowerCase() : g)).join(', ')}</p></div>${bodyMap(Object.fromEntries(groups.map((g) => [g, 3])), 'Muscles de la séance, de face et de dos')}</header>
+    <section class="next"><div class="hello"><p>Bonjour${state.name ? ` ${esc(state.name)}` : ''},</p><p>${L.phraseOf(new Date())}</p>${state.name ? '' : '<button class="link" data-act="tab" data-v="reglages">Ajouter ton prénom</button>'}</div><header class="hero"><div>${plate(w, 'big')}<h1>${info.name}</h1><p>${groups.map((g, i) => (i ? g.toLowerCase() : g)).join(', ')}</p></div>${bodyMap(Object.fromEntries(groups.map((g) => [g, 3])), 'Muscles de la séance, de face et de dos')}</header>
       <div class="facts"><div><b>${est}</b>min</div><div><b>${items.reduce((t, x) => t + x.sets, 0)}</b>séries</div>${kcal ? `<div><b>${kcal.match(/\d+/)[0]}</b>kcal environ</div>` : `<div><b>${items.length}</b>exercices</div>`}</div>
       <div class="week"><span>Cette semaine</span>${week.done.map((k) => plate(k, 'past')).join('')}${week.left.map((k) => plate(k, 'todo')).join('')}<small>${week.done.length} sur ${days}</small></div>
       ${week.late.length ? `<p class="fine">${week.late.length > 1 ? 'Reportées' : 'Reportée'} de la semaine dernière : ${week.late.map((k) => WORKOUTS[k].name).join(', ')}. ${week.late.length > 1 ? 'Elles passent' : 'Elle passe'} en premier, les autres se décalent.</p>` : ''}</section>
@@ -167,7 +169,7 @@ function homeView() {
     }).join('')}</ol>
     <div class="start"><button class="primary" data-act="start" data-v="${w}">Démarrer la séance</button></div>
     <p class="fine">Durée avec l’échauffement et ${PHASES[p.phase].rest} sur les grands exercices${GOALS[p.goal].extraRest ? ', un peu plus si besoin' : ''}.${kcal ? ' Calories à titre indicatif.' : ''}${state.cardioMinutes && est > state.minutes + 2 ? ' Avec autant de cardio, la séance dépasse le temps choisi : réduis-le ou choisis une durée plus longue.' : ''}${state.minutes - est > 8 && !recovery ? ' C’est plus court que ton temps : pas besoin d’en faire plus, prends des repos plus longs.' : ''}${state.place === 'maison' ? ' Elle remplace une séance en salle. Sans matériel, le dos travaille moins : garde des séances en salle pour lui.' : ''}</p>
-    <div class="swap">Autre séance ${SPLITS[days].keys.filter((k) => k !== w).map((k) => `<button data-act="workout" data-v="${k}" aria-label="${WORKOUTS[k].name}">${plate(k)}</button>`).join('')}</div>
+    <div class="swap">Autre séance ${L.keysOf(days, state.profile.split).filter((k) => k !== w).map((k) => `<button data-act="workout" data-v="${k}" aria-label="${WORKOUTS[k].name}">${plate(k)}</button>`).join('')}</div>
     <section class="card phase"><div><b>Phase ${PHASES[p.phase].name}</b><span>semaine ${p.week} sur ${PHASES[p.phase].weeks}</span></div>
       <div class="phases" role="img" aria-label="Cycle ${p.cycle}, phase ${p.phase + 1} sur ${PHASES.length}">${PHASES.map((_, i) => `<i><b style="width:${i < p.phase ? 100 : i > p.phase ? 0 : (p.week / PHASES[p.phase].weeks) * 100}%"></b></i>`).join('')}</div>
       <p class="fine">${GOALS[p.goal].name}. ${cap(PHASES[p.phase].goal)}. </p><button class="link" data-act="program">Voir la progression</button></section>
@@ -225,7 +227,7 @@ function openDetail(id, slot, i = null) {
 function openProgram() {
   const p = L.profileOf(state), split = SPLITS[state.profile.days];
   picker.innerHTML = `<header><h2 id="picker-title">Ta progression</h2><button class="link" data-act="close">Fermer</button></header>
-    <p>${state.profile.days} séances par semaine, ${split.days} : ${split.keys.map((k) => WORKOUTS[k].name.toLowerCase()).join(', ')}.</p>
+    <p>${state.profile.days} séances par semaine, ${split.days} : ${L.keysOf(state.profile.days, state.profile.split).map((k) => WORKOUTS[k].name.toLowerCase()).join(', ')}.</p>
     <p>Objectif : ${GOALS[p.goal].name.toLowerCase()}. ${GOALS[p.goal].advice}</p>
     <p>Un cycle dure ${PHASES.reduce((t, x) => t + x.weeks, 0)} semaines. Tu es au cycle ${p.cycle}.</p>
     ${PHASES.map((x, i) => `<h3>${i + 1}. ${x.name}${i === p.phase ? ' (en cours)' : ''}</h3><p>${plural(x.weeks, 'semaine')}. ${cap(x.goal)}.${GOALS[p.goal].reps[i] ? ` Grands exercices : ${GOALS[p.goal].reps[i][0].join(' à ')} répétitions. Autres : ${GOALS[p.goal].reps[i][1].join(' à ')}.` : ''}</p>`).join('')}
@@ -442,6 +444,8 @@ function yogaFinish() {
 }
 // Écran verrouillé ou autre appli : l'iPhone arrête la page, donc on met en pause proprement.
 document.addEventListener('visibilitychange', () => {
+  // Appli rouverte un autre jour : la phrase et la semaine se mettent à jour.
+  if (!document.hidden && shownDay !== L.dayKey(new Date()) && ui.tab === 'seance' && !state.active && state.profile) render();
   if (document.hidden && ticker) { yogaPause(); save(); if (ui.tab === 'seance') render(); }
 });
 
@@ -542,8 +546,11 @@ function weightView() {
 function settingsView() {
   const swaps = Object.keys(state.swaps).length;
   return `<h1>Réglages</h1>
+    <section class="card"><label class="field">Ton prénom<input data-change="name" autocomplete="given-name" enterkeyhint="done" maxlength="${L.NAME_MAX}" value="${esc(state.name)}"></label><p class="fine">Affiché sur l’accueil. Il reste sur ce téléphone.</p></section>
     <section class="card"><h2>Apparence</h2>${choice('Style', 'set-style', [['classique', 'Classique<small>fond uni, très lisible</small>'], ['verre', 'Verre<small>transparent, reflets</small>']], state.style)}<div class="swatches" role="group" aria-label="Couleur de l’appli">${Object.entries(L.ACCENTS).map(([k, [name, c]]) => `<button data-act="accent" data-v="${k}" aria-pressed="${state.accent === k}"><i style="background:${c}"></i>${name}</button>`).join('')}</div></section>
     ${state.profile ? `<section class="card"><h2>Programme</h2>${daysChoice('set-days', state.profile.days)}<p class="fine">${cap(SPLITS[state.profile.days].days)}.</p>
+      ${choice('Répartition', 'set-split', [['', 'Recommandé<small>chaque muscle revient souvent</small>'], ['ppl', 'Push Pull Legs<small>une zone par séance</small>']], state.profile.split ?? '')}
+      <p class="fine">${state.profile.split !== 'ppl' ? `${state.profile.days === 4 ? 'Haut du corps et bas du corps, deux fois chacun' : 'Tout le corps à chaque séance'}.` : `Pousser (P) : pectoraux, épaules, triceps. Tirer (T) : dos, biceps. Jambes (J). ${{ 2: 'Avec 2 séances, un tour complet prend une semaine et demie : passe à 3 si tu peux.', 3: 'Chaque muscle travaille une fois par semaine.', 4: 'Les trois tournent : la 4e séance reprend le début du tour.' }[state.profile.days]}`}</p>
       ${choice('Objectif', 'set-goal', Object.entries(GOALS).map(([k, g]) => [k, g.name]), L.profileOf(state).goal).replace('class="choice"', 'class="choice wrap half"')}<p class="fine">${cap(GOALS[L.profileOf(state).goal].hint)}.</p>
       ${levelChoice('set-level', state.profile.level)}
       ${choice('Zone prioritaire', 'set-focus', [['', 'Aucune'], ...Object.entries(FOCUS).map(([k, f]) => [k, f.name])], state.profile.focus ?? '').replace('class="choice"', 'class="choice wrap"')}
@@ -610,19 +617,20 @@ const actions = {
   workout: (b) => { ui.workout = b.dataset.v; render(true); },
   program: openProgram,
   detail: (b) => openDetail(b.dataset.v, b.dataset.slot, b.dataset.i === undefined ? null : Number(b.dataset.i)),
-  'form-level': (b) => { ui.form.kg = $('[name=kg]').value; ui.form.level = Number(b.dataset.v); render(); },
-  'form-days': (b) => { ui.form.kg = $('[name=kg]').value; ui.form.days = Number(b.dataset.v); render(); },
-  'form-goal': (b) => { if (!goalAllowed(b.dataset.v)) return; ui.form.kg = $('[name=kg]').value; ui.form.goal = b.dataset.v; render(); },
+  'form-level': (b) => { keepForm(); ui.form.level = Number(b.dataset.v); render(); },
+  'form-days': (b) => { keepForm(); ui.form.days = Number(b.dataset.v); render(); },
+  'form-goal': (b) => { if (!goalAllowed(b.dataset.v)) return; keepForm(); ui.form.goal = b.dataset.v; render(); },
   'set-goal': (b) => {
     if (b.dataset.v === state.profile.goal || !goalAllowed(b.dataset.v)) return;
     Object.assign(state.profile, { goal: b.dataset.v, target: null }); // l'ancienne cible n'a plus de sens
     save(); render();
   },
   'del-target': () => { state.profile.target = null; save(); render(); },
-  'form-pains': (b) => { ui.form.kg = $('[name=kg]').value; ui.form.pains = flip(ui.form.pains, b.dataset.v); render(); },
+  'form-pains': (b) => { keepForm(); ui.form.pains = flip(ui.form.pains, b.dataset.v); render(); },
   'set-pains': (b) => { state.profile.pains = flip(state.profile.pains ?? [], b.dataset.v); save(); render(); },
   'set-focus': (b) => { state.profile.focus = b.dataset.v || null; save(); render(); },
   'set-level': (b) => { state.profile.level = Number(b.dataset.v); save(); render(); },
+  'set-split': (b) => { state.profile.split = b.dataset.v || null; ui.workout = null; save(); render(); },
   'set-days': (b) => { state.profile.days = Number(b.dataset.v); ui.workout = null; save(); render(); },
   'set-gear': (b) => { state.gear = b.dataset.v; save(); render(); },
   'reset-swaps': () => { state.swaps = {}; save(); render(); },
@@ -803,9 +811,10 @@ document.addEventListener('input', (ev) => { if (ev.target.dataset.f) writeField
 document.addEventListener('change', (ev) => {
   if (ev.target.dataset.change === 'ex') { ui.ex = ev.target.value; render(); }
   if (['cardio', 'mobility', 'stretch', 'superset', 'kcal'].includes(ev.target.dataset.change)) { state[ev.target.dataset.change] = ev.target.checked; save(); render(); }
+  if (ev.target.dataset.change === 'name') { state.name = ev.target.value = L.cleanName(ev.target.value); if (save()) toast(state.name ? 'Prénom enregistré.' : 'Prénom retiré.'); }
   if (ev.target.dataset.change === 'import') importData(ev.target);
 });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.dataset.f) ev.target.blur(); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.target.dataset.f || ev.target.dataset.change === 'name')) ev.target.blur(); });
 document.addEventListener('submit', (ev) => {
   ev.preventDefault();
   const form = new FormData(ev.target), kg = L.parseNumber(form.get('kg')), key = form.get('date');
@@ -817,7 +826,8 @@ document.addEventListener('submit', (ev) => {
   }
   if (!(kg >= 20 && kg <= 400)) { toast('Indique un poids entre 20 et 400 kg.'); return; }
   if (ev.target.dataset.submit === 'profile') {
-    state.profile = { kg, level: ui.form.level, days: ui.form.days, goal: ui.form.goal, pains: ui.form.pains, focus: null, target: null };
+    state.profile = { kg, level: ui.form.level, days: ui.form.days, goal: ui.form.goal, pains: ui.form.pains, focus: null, split: null, target: null };
+    state.name = L.cleanName(form.get('prenom'));
     state.weights[L.dayKey(new Date())] = kg;
     ui.form = null; save(); render(true);
     return;

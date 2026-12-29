@@ -153,6 +153,23 @@ export const WORKOUTS = {
     maison: ['fentes', 'ischios', 'squat', 'mollets', 'planche', 'pont', 'abdos'] },
 };
 
+// Push Pull Legs. partie = muscles vraiment sollicités : pousser le lendemain de tirer ne gêne pas la récupération.
+Object.assign(WORKOUTS, {
+  P: { name: 'Push, pousser', zone: 'haut', partie: 'push',
+    salle: ['dev-couche-h', 'dev-epaules-h', 'chest-press', 'elev-lat', 'triceps-poulie', 'ecarte-p', 'triceps-front', 'elev-lat-p'],
+    maison: ['pompes', 'epaules', 'triceps', 'planche', 'abdos', 'lateral'] },
+  T: { name: 'Pull, tirer', zone: 'haut', partie: 'pull',
+    salle: ['tirage-v', 'rowing-b', 'rowing-p', 'curl-marteau', 'face-pull', 'curl-poulie', 'pullover', 'curl-b'],
+    maison: ['dos', 'pont', 'planche', 'lateral', 'ischios', 'abdos'] },
+  J: { name: 'Legs, jambes', zone: 'bas', partie: 'legs',
+    salle: ['goblet', 'rdl', 'presse', 'leg-curl', 'mollets-h', 'crunch-m', 'leg-ext', 'hip-thrust-b'],
+    maison: ['squat', 'pont', 'fentes', 'mollets', 'abdos', 'ischios', 'lateral'] },
+});
+// Au choix dans les réglages. Les trois séances tournent, quel que soit le nombre de jours.
+export const PPL = ['P', 'T', 'J'];
+// Arrière d'épaule : les seuls exercices d'épaules qui vont avec une séance où l'on tire.
+export const REAR = ['face-pull', 'oiseau', 'oiseau-h'];
+
 // Séances selon le nombre de jours par semaine.
 export const SPLITS = {
   2: { keys: ['A', 'B'], days: 'par exemple lundi et jeudi' },
@@ -305,3 +322,52 @@ export const YOGA = [
   { id: 'y-repos', name: 'Repos allongé', groups: [], base: 9, max: 36, rang: 0, tip: 'Sur le dos, bras et jambes relâchés. Ne fais plus rien, laisse la respiration revenir.' },
 ];
 export const YOGA_MINUTES = [10, 15, 20];
+
+// Une phrase par jour sur l'accueil, dans l'ordre, puis on recommence. Formulations neutres, sans pression ni culpabilité.
+export const PHRASES = [
+  'Une séance à la fois, c’est comme ça qu’on avance.',
+  'Le plus dur, c’est de commencer. Le reste suit.',
+  'Fais-le pour toi, à ton rythme.',
+  'Un petit progrès reste un progrès.',
+  'La régularité compte plus que la perfection.',
+  'Ton corps apprend à chaque répétition.',
+  'Aujourd’hui, vise juste un peu mieux qu’hier.',
+  'Même une séance courte compte.',
+  'Respire, pose tes appuis, et c’est parti.',
+  'Ta seule comparaison utile, c’est toi il y a un mois.',
+  'Bien faire le geste, c’est déjà gagner.',
+  'La force se construit doucement, mais elle reste.',
+  'Le repos fait aussi partie du programme.',
+  'Tu n’as pas besoin d’être en forme pour commencer.',
+  'Chaque série validée est une bonne chose de faite.',
+  'Avance doucement, mais avance.',
+  'Une bonne séance commence par un bon échauffement.',
+  'Ce qui te semble lourd aujourd’hui sera ton échauffement demain.',
+  'Pas besoin d’en faire trop, il suffit de revenir.',
+  'Tu te sentiras mieux après qu’avant.',
+  'La motivation va et vient, l’habitude reste.',
+  'Prends le temps, les résultats arrivent.',
+  'Écoute ton corps, il te guide bien.',
+  'Un jour sans envie compte double quand tu viens.',
+  'Commence léger, finis avec le sourire.',
+  'Les grands changements tiennent à de petites habitudes.',
+  'Ce moment est à toi, profites-en.',
+  'Concentre-toi sur la prochaine répétition, pas sur la dernière.',
+  'Tu construis quelque chose de solide.',
+  'Chaque semaine régulière vaut un record.',
+  'La patience est aussi un muscle.',
+  'Fais simple, fais bien, recommence.',
+  'Ton énergie de demain se prépare aujourd’hui.',
+  'Manquer une séance n’efface pas les autres.',
+  'Garde une ou deux répétitions en réserve, c’est malin.',
+  'Un verre d’eau, une bonne chanson, et on y va.',
+  'Tu as plus de force que tu ne le penses.',
+  'Le progrès n’est pas toujours visible, mais il est là.',
+  'Le chemin compte autant que le but.',
+  'Bouger un peu vaut toujours mieux que rien.',
+  'La technique d’abord, la charge ensuite.',
+  'Chaque séance est une promesse tenue envers toi.',
+  'On ne regrette presque jamais une séance faite.',
+  'Tout le monde a débuté un jour. Continue.',
+  'Redresse les épaules, souffle, et lance-toi.',
+];

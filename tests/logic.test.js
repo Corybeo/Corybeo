@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXERCISES, WORKOUTS, SPLITS, CHAINS, DURATIONS, STRETCH_MINUTES, STRETCHES, FREE, VARIATIONS, MOBILITY, CARDIO, GOALS, PAINS, FOCUS, RECOVERY, YOGA, YOGA_MINUTES } from '../program.js';
+import { EXERCISES, WORKOUTS, SPLITS, CHAINS, DURATIONS, STRETCH_MINUTES, STRETCHES, FREE, VARIATIONS, MOBILITY, CARDIO, GOALS, PAINS, FOCUS, RECOVERY, YOGA, YOGA_MINUTES, PPL, REAR, PHRASES } from '../program.js';
 import * as L from '../logic.js';
 import { SOUNDS } from '../sounds.js';
 import { figureOf, figure, bodyMap } from '../figures.js';
@@ -225,7 +225,7 @@ test('sauvegarde : aller-retour et rejet', () => {
   const back = L.readBackup(JSON.parse(JSON.stringify(st)));
   assert.deepEqual(back.sessions[0].entries, st.sessions[0].entries);
   assert.deepEqual(back.weights, st.weights);
-  assert.deepEqual([back.profile, back.stretches], [{ ...me, goal: 'muscle', target: null, focus: null, pains: [] }, st.stretches]);
+  assert.deepEqual([back.profile, back.stretches], [{ ...me, goal: 'muscle', target: null, split: null, focus: null, pains: [] }, st.stretches]);
   assert.deepEqual([back.sessions[1].place, back.sessions[1].feel], ['maison', 'dur']);
   assert.equal(L.profileOf({ ...back, weights: { '2026-06-01': 70, '2026-06-09': 72 } }).kg, 72);
   const broken = (f) => { const c = structuredClone(st); f(c); return () => L.readBackup(c); };
@@ -428,4 +428,35 @@ test('yoga : son et séances gardés dans la sauvegarde', () => {
   assert.equal(read({ sound: 'x' }).sound, 'vagues');
   const start = new Date(2026, 5, 1).toISOString();
   assert.deepEqual(read({ stretches: [{ start, minutes: 12, kind: 'yoga' }, { start, minutes: 10, kind: 'x' }] }).stretches, [{ start, minutes: 12, kind: 'yoga' }, { start, minutes: 10 }]);
+});
+
+test('Push Pull Legs : rotation, muscles à leur place, repos', () => {
+  const s = (d, w) => sess(at(2026, 6, d), w, 'presse', [40, 8]); // le 8 juin 2026 est un lundi
+  const allowed = { P: ['Pectoraux', 'Épaules', 'Triceps'], T: ['Dos', 'Épaules', 'Biceps'], J: ['Cuisses', 'Ischios et fessiers', 'Mollets', 'Abdos'] };
+  for (const w of PPL) for (const level of [0, 1, 2]) for (const cycle of [1, 2]) for (const gear of ['mixte', 'libre']) for (const pains of [[], ...Object.keys(PAINS).map((p) => [p])]) {
+    for (const { ex } of L.resolveSlots(w, { level, cycle, pains }, gear)) {
+      assert.ok(allowed[w].includes(L.exercise(ex).group), `${w} ${ex}`);
+      if (w === 'T' && L.exercise(ex).group === 'Épaules') assert.ok(REAR.includes(ex), ex);
+    }
+  }
+  assert.equal(L.nextWorkout([s(8, 'A')], 3, 'ppl'), 'P'); // on change de programme en cours de route
+  assert.equal(L.nextWorkout([s(8, 'P'), s(9, 'T')], 3, 'ppl'), 'J');
+  assert.equal(L.nextWorkout([s(8, 'P'), s(9, 'T')], 3), 'A');
+  assert.deepEqual(L.weekPlan([], 4, new Date(2026, 5, 8), 'ppl').left, ['P', 'T', 'J', 'P']);
+  assert.deepEqual(L.weekPlan([s(8, 'P'), s(9, 'T')], 2, new Date(2026, 5, 15), 'ppl'), { done: [], left: ['J', 'P'], late: [] });
+  assert.deepEqual(L.weekPlan([s(1, 'P'), s(8, 'T')], 3, new Date(2026, 5, 15), 'ppl').late, ['J', 'P']);
+  assert.equal(L.needsRest([s(8, 'P')], 'T', new Date(2026, 5, 9)), false);
+  assert.equal(L.needsRest([s(8, 'P')], 'P', new Date(2026, 5, 9)), true);
+  assert.equal(L.needsRest([s(8, 'P')], 'H1', new Date(2026, 5, 9)), true);
+  const saved = L.readBackup({ ...L.emptyState(), profile: { ...me, split: 'ppl' }, sessions: [s(8, 'P')] });
+  assert.equal(saved.profile.split, 'ppl'); assert.equal(saved.sessions[0].workout, 'P');
+  assert.throws(() => L.readBackup({ ...L.emptyState(), profile: { ...me, split: 'x' } }));
+});
+
+test('accueil : prénom nettoyé, phrase différente chaque jour', () => {
+  const read = (name) => L.readBackup({ ...L.emptyState(), name }).name;
+  assert.deepEqual([read('  Léa   Rose '), read(5), read(undefined), read('x'.repeat(50)).length], ['Léa Rose', '', '', 20]);
+  const days = Array.from({ length: 400 }, (_, i) => L.phraseOf(new Date(2026, 11, 1 + i, 9)));
+  assert.ok(days.every((p, i) => p && p !== days[i + 1]) && new Set(days).size === PHRASES.length);
+  assert.equal(L.phraseOf(new Date(2026, 11, 5, 0, 5)), L.phraseOf(new Date(2026, 11, 5, 23, 55)));
 });
