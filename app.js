@@ -8,7 +8,7 @@ const $ = (s, root = document) => root.querySelector(s);
 const view = $('#view'), picker = $('#picker');
 
 let state = load();
-const ui = { tab: 'seance', open: null, month: null, day: null, ex: null, metric: 'charge', map: false, options: false, workout: null, form: null };
+const ui = { tab: 'seance', open: null, month: null, day: null, ex: null, metric: 'charge', map: false, note: null, options: false, workout: null, form: null };
 
 function load() {
   let raw = null;
@@ -70,12 +70,16 @@ function applyAccent() {
   for (const [k, v] of Object.entries({ accent: c, press: L.mix(c, '#000000', 0.88), tint: L.mix(c, '#17191D', 0.17), low: L.mix(c, '#17191D', 0.42), mid: L.mix(c, '#17191D', 0.7) })) document.documentElement.style.setProperty(`--${k}`, v);
 }
 
+let shownOpen = null;
 function render(top = false) {
   view.innerHTML = { seance: !state.profile ? onboardingView : !state.active ? homeView : state.active.type === 'stretch' ? stretchView : sessionView, calendrier: calendarView, progres: progressView, poids: weightView, reglages: settingsView }[ui.tab]();
   $('#tabs').innerHTML = Object.entries(TABS).map(([k, t]) =>
     `<button data-act="tab" data-v="${k}" ${k === ui.tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>${t}</button>`).join('');
   bindCharts(view);
   if (top) scrollTo(0, 0);
+  // Un autre bloc vient de s'ouvrir : on l'amène sous l'en-tête, au lieu de garder l'ancienne position.
+  else if (ui.tab === 'seance' && state.active && ui.open !== null && ui.open !== shownOpen) $('.ex.open:not(.map)')?.scrollIntoView({ block: 'start' });
+  shownOpen = ui.open;
 }
 
 /* ---------- Séance ---------- */
@@ -131,18 +135,19 @@ function homeView() {
   const last = L.lastSession(state.sessions);
   const week = L.weekPlan(state.sessions, days, new Date());
   const est = L.estimateMinutes(items, stretchTime() + cardioTime(), p);
+  const groups = [...new Set(items.map((x) => L.exercise(x.ex).group))];
   const kcal = kcalText({ entries: items, cardio: cardioTime() ? [{ id: cardioPick().id, minutes: cardioTime() }] : [], soft: stretchTime() + (state.mobility ? 4 : 0), place: state.place, phase: p.phase, goal: p.goal }, new Date());
   const since = state.sessions.filter((s) => !state.exportedAt || s.end > state.exportedAt).length;
   return `
-    <section class="next"><header class="hero">${plate(w, 'big')}<div><h1>${info.name}</h1><p>${last ? `Dernière : ${WORKOUTS[last.workout].name}, ${date(last.start)}` : 'Ta première séance'}</p></div></header>
+    <section class="next"><header class="hero"><div>${plate(w, 'big')}<h1>${info.name}</h1><p>${groups.map((g, i) => (i ? g.toLowerCase() : g)).join(', ')}</p></div>${bodyMap(Object.fromEntries(groups.map((g) => [g, 3])), 'Muscles de la séance, de face et de dos')}</header>
       <div class="facts"><div><b>${est}</b>min</div><div><b>${items.reduce((t, x) => t + x.sets, 0)}</b>séries</div>${kcal ? `<div><b>${kcal.match(/\d+/)[0]}</b>kcal environ</div>` : `<div><b>${items.length}</b>exercices</div>`}</div>
       <div class="week"><span>Cette semaine</span>${week.done.map((k) => plate(k, 'past')).join('')}${week.left.map((k) => plate(k, 'todo')).join('')}<small>${week.done.length} sur ${days}</small></div>
       ${week.late.length ? `<p class="fine">${week.late.length > 1 ? 'Reportées' : 'Reportée'} de la semaine dernière : ${week.late.map((k) => WORKOUTS[k].name).join(', ')}. ${week.late.length > 1 ? 'Elles passent' : 'Elle passe'} en premier, les autres se décalent.</p>` : ''}</section>
     ${L.needsRest(state.sessions, w, new Date()) ? '<p class="note">Tu as travaillé les mêmes muscles hier ou aujourd’hui. Laisse-leur un jour de repos, ou fais des étirements.</p>' : ''}
     ${light ? '<p class="note">Tes deux dernières séances étaient dures : celle-ci est allégée à 2 séries par exercice.</p>' : ''}
     ${recovery ? '<p class="note">Semaine légère : charges réduites d’environ 20 % et 2 séries par exercice. C’est voulu, garde de la marge.</p>' : ''}
-    ${choice('Où ?', 'place', [['salle', 'En salle'], ['maison', 'Maison, tapis']], state.place)}
-    ${choice('Combien de temps ?', 'minutes', [[45, '45 min'], [60, '1 h'], [90, '1 h 30']], state.minutes)}
+    <div class="when">${choice('Où ?', 'place', [['salle', 'En salle'], ['maison', 'Maison, tapis']], state.place)}
+    ${choice('Combien de temps ?', 'minutes', [[45, '45 min'], [60, '1 h'], [90, '1 h 30']], state.minutes)}</div>
     <section class="card options"><button class="fold" data-act="toggle-options" aria-expanded="${ui.options}"><span>Options<small>${optionsText(days)}</small></span></button>
       ${ui.options ? `${daysChoice('set-days', days)}<div class="toggles">
       ${toggle('cardio', 'Cardio au début', state.cardio !== false)}
@@ -161,14 +166,14 @@ function homeView() {
     <div class="swap">Autre séance ${SPLITS[days].keys.filter((k) => k !== w).map((k) => `<button data-act="workout" data-v="${k}" aria-label="${WORKOUTS[k].name}">${plate(k)}</button>`).join('')}</div>
     <section class="card phase"><div><b>Phase ${PHASES[p.phase].name}</b><span>semaine ${p.week} sur ${PHASES[p.phase].weeks}</span></div>
       <div class="phases" role="img" aria-label="Cycle ${p.cycle}, phase ${p.phase + 1} sur ${PHASES.length}">${PHASES.map((_, i) => `<i><b style="width:${i < p.phase ? 100 : i > p.phase ? 0 : (p.week / PHASES[p.phase].weeks) * 100}%"></b></i>`).join('')}</div>
-      <p class="fine">${GOALS[p.goal].name}. ${cap(PHASES[p.phase].goal)}. <button class="link inline" data-act="program">Voir la progression</button></p></section>
+      <p class="fine">${GOALS[p.goal].name}. ${cap(PHASES[p.phase].goal)}. </p><button class="link" data-act="program">Voir la progression</button></section>
     <section class="card"><h2>Étirements seuls</h2><p>Pour un jour de repos, sur ton tapis.</p><div class="choice three">${[10, 15, 20].map((m) => `<button data-act="start-stretch" data-v="${m}">${m} min</button>`).join('')}</div></section>
     ${since >= 8 ? '<p class="note">Pense à sauvegarder tes données. <button class="link" data-act="tab" data-v="reglages">Ouvrir les réglages</button></p>' : ''}`;
 }
 
 const ADVICE = {
   first: (a, e) => (e.home ? `Première fois : vise ${a.reps}${e.mode === 'temps' ? ' secondes' : ' répétitions'} propres, arrête avant l’échec.`
-    : `Charge estimée d’après ton poids et ton niveau. Ajuste-la pour finir en pouvant encore faire 2 ou 3 répétitions.`),
+    : `Charge estimée. Ajuste-la pour finir avec 2 ou 3 répétitions en réserve.`),
   up: (a) => `Toutes tes séries étaient au maximum : passe à ${num(a.weight)} kg.`,
   easy: (a) => `Séance facile la dernière fois : passe à ${num(a.weight)} kg.`,
   phase: (a, e) => `Nouvelle phase : ${num(a.weight)} kg pour ${goalText(e)} répétitions.`,
@@ -255,7 +260,7 @@ function checkBlock(kind, title, hint) {
 // Carte des muscles de la séance en cours. Elle s'ouvre sans refermer l'exercice.
 function musclesBlock() {
   const list = L.sessionMuscles(state.active.entries);
-  return `<section class="ex ${ui.map ? 'open' : ''}">
+  return `<section class="ex map ${ui.map ? 'open' : ''}">
     <button class="ex-head" data-act="toggle-map" aria-expanded="${ui.map}"><span>Muscles de la séance</span><span class="dots" aria-label="${list.filter((x) => x.level === 3).length} sur ${list.length} terminés">${list.map((x) => `<i class="${x.level === 3 ? 'on' : ''}"></i>`).join('')}</span></button>
     ${ui.map ? `<div>${bodyMap(Object.fromEntries(list.map((x) => [x.group, x.level])), 'Muscles de la séance, de face et de dos. Le détail est dans la liste.')}
       <ul class="scale" aria-hidden="true">${['À venir', 'Commencé', 'Terminé'].map((t, i) => `<li><i class="l${i + 1}"></i>${t}</li>`).join('')}</ul>
@@ -289,8 +294,8 @@ function sessionView() {
   const total = s.entries.reduce((t, e) => t + e.sets.length, 0);
   const kcal = kcalText(doneOf(s), s.start);
   return `
-    <div class="stick"><header class="live">${plate(s.workout)}<div><h1>${s.editing ? 'Modifier' : WORKOUTS[s.workout].name}</h1><p>${s.place === 'maison' ? 'Maison, ' : ''}${done} sur ${plural(total, 'série')}${kcal ? `<br>${cap(kcal)}` : ''}</p></div>
-      <button class="link" data-act="cancel">${s.editing ? 'Annuler' : 'Abandonner'}</button></header>
+    <div class="stick"><header class="live">${plate(s.workout)}<div><h1>${s.entries[ui.open] ? L.exercise(s.entries[ui.open].ex).name : s.editing ? 'Modifier' : WORKOUTS[s.workout].name}</h1><p>${s.place === 'maison' ? 'Maison, ' : ''}${done} sur ${plural(total, 'série')}${kcal ? `, ${kcal.replace('environ', '≈')}` : ''}</p></div>
+      <button class="remove" data-act="cancel" aria-label="${s.editing ? 'Annuler les modifications' : 'Abandonner la séance'}">×</button></header>
     <div class="meter"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div></div>
     ${musclesBlock()}
     ${cardioBlock()}
@@ -320,23 +325,23 @@ function entryView(entry, i) {
   // Charge encore incertaine : on demande après chaque série, jusqu'à « Bien ».
   const ask = e.mode === 'charge' && n > 0 && cur > 0 && entry.asked !== n && entry.asked !== 'ok' && ['first', 'back', 'phase'].includes(entry.advice?.kind);
   return `<section class="ex open">${head}
-    <details class="demo" ${n ? '' : 'open'}><summary>Voir le mouvement</summary>${draw(e)}<p class="tip-text">${e.tip}</p></details>
-    ${noteField(entry.ex)}
+    <button class="demo" data-act="detail" data-v="${entry.ex}" data-i="${i}" data-slot="${entry.slot || ''}" aria-label="Voir le mouvement en grand">${draw(e)}<span>${e.tip}</span></button>
+    ${state.notes[entry.ex] || ui.note === entry.ex ? noteField(entry.ex) : ''}
     ${entry.advice ? `<p class="advice">${ADVICE[entry.advice.kind](entry.advice, e)}</p>` : ''}
     ${entry.from ? `<p class="advice">Remplace ${L.exercise(entry.from).name}, qui stagnait depuis 4 séances.</p>` : ''}
     ${mate ? `<p class="advice">Enchaîne avec ${L.exercise(mate.ex).name}, puis repose-toi environ 1 min.</p>` : ''}
-    ${warm.length ? `<div class="warm"><b>Échauffement</b>${warm.map((x) => `<span>${num(x.w)} kg × ${x.r}</span>`).join('')}<small>${i === 0 ? 'Séries faciles, à ne pas noter.' : 'Série facile, à ne pas noter.'}</small></div>` : ''}
+    ${warm.length ? `<div class="warm"><b>Échauffement</b>${warm.map((x) => `<span>${num(x.w)} kg × ${x.r}</span>`).join('')}<small>à ne pas noter</small></div>` : ''}
     ${ask ? `<div class="ask"><p>Comment était cette charge ?</p><div class="choice">${[['facile', 'Trop facile'], ['bien', 'Bien'], ['dur', 'Trop dur']].map(([v, l]) => `<button data-act="calibrate" data-i="${i}" data-v="${v}">${l}</button>`).join('')}</div></div>` : ''}
     <ol class="sets">${entry.sets.map((s, j) => (j === cur ? currentSet(s, i, j, e) : `
       <li class="${s.done ? 'done' : ''}"><span>Série ${j + 1}</span><b>${setText(e, s)}</b>${s.done ? `<button class="link" data-act="undo" data-i="${i}" data-j="${j}">Corriger</button>` : ''}</li>`)).join('')}</ol>
-    <div class="row"><button class="link" data-act="add-set" data-i="${i}">Ajouter une série</button><button class="link" data-act="detail" data-v="${entry.ex}" data-i="${i}" data-slot="${entry.slot || ''}">${n ? 'Voir la fiche' : 'Remplacer l’exercice'}</button></div>
+    <div class="row">${state.notes[entry.ex] || ui.note === entry.ex ? '' : `<button class="link" data-act="add-note" data-v="${entry.ex}" aria-label="Ajouter une note">+ Note</button>`}<button class="link" data-act="add-set" data-i="${i}" aria-label="Ajouter une série">+ Série</button><button class="link" data-act="detail" data-v="${entry.ex}" data-i="${i}" data-slot="${entry.slot || ''}">${n ? 'Fiche' : 'Remplacer'}</button></div>
   </section>`;
 }
 
 function currentSet(s, i, j, e) {
-  const stepper = (f, label, value, step, mode) => `<div class="stepper"><label for="in-${f}">${label}</label><div>
+  const stepper = (f, label, value, step, mode) => `<div class="stepper"><div>
     <button data-act="step" data-f="${f}" data-d="${-step}" aria-label="Moins ${num(step)}">−</button>
-    <input id="in-${f}" data-f="${f}" data-i="${i}" data-j="${j}" inputmode="${mode}" autocomplete="off" enterkeyhint="done" value="${value}">
+    <input id="in-${f}" data-f="${f}" data-i="${i}" data-j="${j}" inputmode="${mode}" autocomplete="off" enterkeyhint="done" value="${value}"><label for="in-${f}">${label}</label>
     <button data-act="step" data-f="${f}" data-d="${step}" aria-label="Plus ${num(step)}">+</button></div></div>`;
   const timed = e.mode === 'temps';
   return `<li class="current"><span>Série ${j + 1} <small>objectif ${goalText(e)}${timed ? '' : ' répétitions'}</small></span>
@@ -412,11 +417,11 @@ function progressView() {
   const m = loaded ? ui.metric : 'reps', first = pts[0][m], last = pts.at(-1)[m], diff = Math.round((last - first) * 10) / 10;
   return `<h1>Progrès</h1>
     <label class="field">Exercice<select data-change="ex">${done.map((e) => `<option value="${e.id}" ${e.id === id ? 'selected' : ''}>${e.name}</option>`).join('')}</select></label>
-    ${draw(e)}
     ${loaded ? `<div class="choice two"><button data-act="metric" data-v="charge" aria-pressed="${m === 'charge'}">Charge</button><button data-act="metric" data-v="force" aria-pressed="${m === 'force'}">Force estimée</button></div>` : ''}
     <section class="card"><p class="figure"><b>${num(last)}</b> ${unit} ${pts.length > 1 ? `<small>${diff > 0 ? '+' : diff < 0 ? '−' : ''}${num(Math.abs(diff))} ${unit} depuis le ${date(pts[0].date, { day: 'numeric', month: 'long' })}</small>` : ''}</p>
       ${lineChart(pts.map((p) => ({ date: p.date, line: p[m] })), { charge: 'Charge maximale', force: 'Force estimée', reps: 'Meilleure série' }[m], unit)}
       <p class="fine">${m === 'reps' ? 'Meilleure série de chaque séance.' : m === 'charge' ? 'Charge la plus lourde de chaque séance.' : 'Charge que tu pourrais soulever une seule fois, calculée d’après tes séries. Elle monte aussi quand tu gagnes des répétitions.'}</p></section>
+    <button class="secondary" data-act="detail" data-v="${id}">Voir l’exercice</button>
     <h2>Historique</h2><section class="card"><dl>${[...pts].reverse().map((p) => `<dt>${cap(date(p.date))}</dt><dd>${setsText(id, p.sets)}</dd>`).join('')}</dl></section>`;
 }
 
@@ -610,7 +615,7 @@ const actions = {
     if (mate >= 0) ui.open = mate;
     else if (entries[i].sets.every((s) => s.done)) ui.open = nextOpen(entries, i) ?? (state.active.stretches?.length ? 'stretches' : null);
     save(); render();
-    $('.ex.open')?.scrollIntoView({ block: 'nearest' });
+    if (ui.open === i) $('.current')?.scrollIntoView({ block: 'nearest' }); // série suivante du même exercice
   },
   calibrate: (b) => {
     const entry = state.active.entries[b.dataset.i], e = L.inPhase(entry.ex, state.active.phase ?? 1, state.active.goal);
@@ -689,6 +694,7 @@ const actions = {
   },
   'toggle-options': () => { ui.options = !ui.options; render(); },
   accent: (b) => { state.accent = b.dataset.v; applyAccent(); save(); render(); $(`[data-act="accent"][data-v="${state.accent}"]`).focus({ preventScroll: true }); },
+  'add-note': (b) => { ui.note = b.dataset.v; render(); $('.memo textarea').focus(); },
   'toggle-map': () => { ui.map = !ui.map; render(); },
   metric: (b) => { ui.metric = b.dataset.v; render(); },
   'del-weight': (b) => {

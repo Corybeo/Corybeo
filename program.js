@@ -161,7 +161,7 @@ export const SPLITS = {
 };
 
 export const LEVELS = [
-  { name: 'Débutant', hint: 'moins de 6 mois', factor: 1 },
+  { name: 'Débutant', hint: '0 à 6 mois', factor: 1 },
   { name: 'Intermédiaire', hint: '6 mois à 3 ans', factor: 1.35 },
   { name: 'Avancé', hint: 'plus de 3 ans', factor: 1.7 },
 ];
