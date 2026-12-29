@@ -215,3 +215,4 @@ dialog .pick { margin-top: 0; } .pick[aria-current] { color: var(--accent); }
 .muscles { display: grid; gap: 10px; margin-bottom: 14px; }
 .muscles li { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr 4.6em; align-items: center; gap: 10px; font-size: 15px; } .muscles small { text-align: right; }
 .muscles i, .muscles b { display: block; height: 8px; border-radius: 0 4px 4px 0; }
+.muscles i { background: var(--raise); border-radius: 4px; }

@@ -450,12 +450,16 @@ export function targetError(kg, target, goal) {
   return null;
 }
 
-// Séries faites par muscle principal dans la semaine qui commence le lundi donné, et niveau de couleur (0 à 3).
+// Muscles principaux d'une séance, dans l'ordre : séries faites, prévues, et niveau de couleur (1 à venir, 2 commencé, 3 terminé).
 export const MUSCLE_GROUPS = [...new Set(EXERCISES.map((e) => e.group))];
-export function weekMuscles(sessions, monday) {
-  const from = dayKey(monday), to = dayKey(addDays(monday, 7)), sets = Object.fromEntries(MUSCLE_GROUPS.map((g) => [g, 0]));
-  for (const s of sessions) if (dayKey(s.start) >= from && dayKey(s.start) < to) for (const e of s.entries) sets[exercise(e.ex).group] += e.sets.length;
-  return MUSCLE_GROUPS.map((group) => ({ group, sets: sets[group], level: sets[group] >= 8 ? 3 : sets[group] >= 4 ? 2 : sets[group] ? 1 : 0 })).sort((a, b) => b.sets - a.sets);
+export function sessionMuscles(entries) {
+  const map = new Map();
+  for (const e of entries) {
+    const g = exercise(e.ex).group, x = map.get(g) || { group: g, done: 0, total: 0 };
+    x.done += e.sets.filter((s) => s.done).length; x.total += e.sets.length;
+    map.set(g, x);
+  }
+  return [...map.values()].map((x) => ({ ...x, level: !x.done ? 1 : x.done < x.total ? 2 : 3 }));
 }
 
 export const NOTE_MAX = 200;

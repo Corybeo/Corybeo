@@ -8,7 +8,7 @@ const $ = (s, root = document) => root.querySelector(s);
 const view = $('#view'), picker = $('#picker');
 
 let state = load();
-const ui = { tab: 'seance', open: null, month: null, day: null, ex: null, metric: 'charge', back: 0, workout: null, form: null };
+const ui = { tab: 'seance', open: null, month: null, day: null, ex: null, metric: 'charge', map: false, workout: null, form: null };
 
 function load() {
   let raw = null;
@@ -233,6 +233,16 @@ function checkBlock(kind, title, hint) {
     <button class="ex-head" data-act="open" data-i="${kind}" aria-expanded="${open}"><span>${title}</span><span class="dots" aria-label="${items.filter((x) => x.done).length} sur ${items.length}">${items.map((x) => `<i class="${x.done ? 'on' : ''}"></i>`).join('')}</span></button>
     ${open ? `<p class="tip-text">${hint}</p>${checklist(items, kind)}` : ''}</section>`;
 }
+// Carte des muscles de la séance en cours. Elle s'ouvre sans refermer l'exercice.
+function musclesBlock() {
+  const list = L.sessionMuscles(state.active.entries);
+  return `<section class="ex ${ui.map ? 'open' : ''}">
+    <button class="ex-head" data-act="toggle-map" aria-expanded="${ui.map}"><span>Muscles de la séance</span><span class="dots" aria-label="${list.filter((x) => x.level === 3).length} sur ${list.length} terminés">${list.map((x) => `<i class="${x.level === 3 ? 'on' : ''}"></i>`).join('')}</span></button>
+    ${ui.map ? `<div>${bodyMap(Object.fromEntries(list.map((x) => [x.group, x.level])), 'Muscles de la séance, de face et de dos. Le détail est dans la liste.')}
+      <ul class="scale" aria-hidden="true">${['À venir', 'Commencé', 'Terminé'].map((t, i) => `<li><i class="l${i + 1}"></i>${t}</li>`).join('')}</ul>
+      <ul class="muscles">${list.map((x) => `<li><span>${x.group}</span><i><b class="l${x.level}" style="width:${(x.done / x.total) * 100}%"></b></i><small>${x.done} sur ${x.total}</small></li>`).join('')}</ul></div>` : ''}</section>`;
+}
+
 // Cardio, toujours en premier : une machine au choix.
 function cardioBlock() {
   const item = state.active.cardio?.[0];
@@ -255,6 +265,7 @@ function sessionView() {
     <header class="live">${plate(s.workout)}<div><h1>${s.editing ? 'Modifier' : WORKOUTS[s.workout].name}</h1><p>${s.place === 'maison' ? 'Maison, ' : ''}${done} sur ${plural(total, 'série')}</p></div>
       <button class="link" data-act="cancel">${s.editing ? 'Annuler' : 'Abandonner'}</button></header>
     <div class="meter"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div>
+    ${musclesBlock()}
     ${cardioBlock()}
     ${checkBlock('mobility', 'Mobilité', `Environ 5 min.`)}
     ${s.entries.map((e, i) => entryView(e, i)).join('')}
@@ -363,19 +374,6 @@ function sessionCard(s) {
 }
 
 /* ---------- Progrès ---------- */
-function musclesCard() {
-  const now = new Date(), list = L.weekMuscles(state.sessions, L.addDays(L.weekStart(now), -7 * ui.back));
-  const missing = list.filter((x) => !x.sets).map((x) => x.group.toLowerCase()), any = missing.length < list.length, top = Math.max(1, ...list.map((x) => x.sets));
-  const left = ui.back ? 0 : L.weekPlan(state.sessions, state.profile?.days ?? 3, now).left.length;
-  return `<h2>Muscles travaillés</h2>
-    <div class="choice two"><button data-act="back" data-v="0" aria-pressed="${!ui.back}">Cette semaine</button><button data-act="back" data-v="1" aria-pressed="${Boolean(ui.back)}">Semaine dernière</button></div>
-    <section class="card">${bodyMap(Object.fromEntries(list.map((x) => [x.group, x.level])), 'Muscles travaillés, de face et de dos. Le détail est dans la liste.')}
-      <ul class="scale" aria-hidden="true">${['0', '1 à 3', '4 à 7', '8 séries et +'].map((t, i) => `<li><i class="l${i}"></i>${t}</li>`).join('')}</ul>
-      ${any ? `<ul class="muscles">${list.filter((x) => x.sets).map((x) => `<li><span>${x.group}</span><i><b class="l${x.level}" style="width:${(x.sets / top) * 100}%"></b></i><small>${plural(x.sets, 'série')}</small></li>`).join('')}</ul>` : `<p>Aucune séance ${ui.back ? 'la semaine dernière' : 'cette semaine pour l’instant'}.</p>`}
-      ${any && missing.length ? `<p>${ui.back ? 'Pas travaillés' : 'Pas encore travaillés'} : ${missing.join(', ')}.${left ? ` Il te reste ${plural(left, 'séance')} cette semaine.` : ''}</p>` : ''}
-      <p class="fine">Chaque série compte pour le muscle principal. Les pompes font aussi travailler les triceps, par exemple.</p></section>`;
-}
-
 function progressView() {
   const done = EXERCISES.filter((e) => state.sessions.some((s) => s.entries.some((x) => x.ex === e.id)));
   if (!done.length) return `<h1>Progrès</h1><p class="empty">Termine une première séance pour voir ta courbe ici.</p>`;
@@ -385,8 +383,6 @@ function progressView() {
   const e = L.exercise(id), loaded = e.mode === 'charge', unit = loaded ? 'kg' : e.mode === 'temps' ? 's' : 'rép.';
   const m = loaded ? ui.metric : 'reps', first = pts[0][m], last = pts.at(-1)[m], diff = Math.round((last - first) * 10) / 10;
   return `<h1>Progrès</h1>
-    ${musclesCard()}
-    <h2>Par exercice</h2>
     <label class="field">Exercice<select data-change="ex">${done.map((e) => `<option value="${e.id}" ${e.id === id ? 'selected' : ''}>${e.name}</option>`).join('')}</select></label>
     ${draw(e)}
     ${loaded ? `<div class="choice two"><button data-act="metric" data-v="charge" aria-pressed="${m === 'charge'}">Charge</button><button data-act="metric" data-v="force" aria-pressed="${m === 'force'}">Force estimée</button></div>` : ''}
@@ -654,7 +650,7 @@ const actions = {
     if (state.active?.id === b.dataset.v) state.active = null;
     ui.day = null; save(); render();
   },
-  back: (b) => { ui.back = Number(b.dataset.v); render(); },
+  'toggle-map': () => { ui.map = !ui.map; render(); },
   metric: (b) => { ui.metric = b.dataset.v; render(); },
   'del-weight': (b) => {
     if (!confirm('Supprimer cette pesée ?')) return;

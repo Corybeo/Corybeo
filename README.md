@@ -10,7 +10,7 @@ Appli web de suivi de musculation, pensée pour l'iPhone. Elle s'installe sur l'
 - **Mobilité et étirements** : avant, après, ou seuls (10, 15 ou 20 min), selon les muscles du jour.
 - **Illustrations** : mouvement animé et machine pour chaque exercice, même personnage partout, muscles travaillés en jaune. Dessins faits pour l'appli, sans image externe.
 - **Notes** : une note libre par exercice (réglage du siège, prise), affichée à chaque séance.
-- **Carte des muscles** : séries faites par muscle, cette semaine ou la précédente.
+- **Carte des muscles** : pendant la séance, muscles à venir, commencés et terminés.
 - **Calendrier, Progrès, Poids** : régularité, courbe par exercice, moyenne du poids sur 7 jours.
 
 ## Progression

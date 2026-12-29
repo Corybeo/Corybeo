@@ -355,14 +355,10 @@ test('séance manquée : elle glisse sur la semaine suivante, rien ne se perd', 
   assert.deepEqual(L.weekPlan([], 3, now).late, []);
 });
 
-test('muscles de la semaine : séries comptées du lundi au dimanche', () => {
-  const s = (d, ex, n) => ({ ...sess(at(2026, 6, d), 'A', ex, [40, 8]), entries: [{ ex, sets: Array.from({ length: n }, () => ({ w: 40, r: 8 })) }] });
-  const list = [s(7, 'presse', 9), s(8, 'presse', 3), s(10, 'goblet', 2), s(14, 'mollets', 3), s(15, 'mollets', 5)];
-  const of = (d) => Object.fromEntries(L.weekMuscles(list, at(2026, 6, d)).map((x) => [x.group, [x.sets, x.level]]));
-  assert.deepEqual(of(8).Cuisses, [5, 2]);
-  assert.deepEqual(of(8).Mollets, [3, 1]);
-  assert.deepEqual(of(8).Dos, [0, 0]);
-  assert.deepEqual(of(1).Cuisses, [9, 3]);
+test('muscles de la séance : à venir, commencés, terminés', () => {
+  const e = (ex, ...d) => ({ ex, sets: d.map((x) => ({ w: 10, r: 8, done: Boolean(x) })) });
+  assert.deepEqual(L.sessionMuscles([e('presse', 1, 1), e('mollets', 0, 0), e('goblet', 0), e('curl', 1, 1)]).map((x) => [x.group, x.done, x.total, x.level]),
+    [['Cuisses', 2, 3, 2], ['Mollets', 0, 2, 1], ['Biceps', 2, 2, 3]]);
   // Chaque muscle du programme a sa zone sur la carte.
   const svg = bodyMap({}, '');
   for (const g of L.MUSCLE_GROUPS) assert.ok(svg.includes(`data-group="${g}"`), g);
