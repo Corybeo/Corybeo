@@ -398,3 +398,23 @@ export function figure(id, label, animated = true, group = '') {
   for (const [x1, y1, x2, y2] of gear.devant || []) out.push(`<line class="eq" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`);
   return `<figure class="figure-ex"><svg viewBox="0 -18 200 152" role="img" aria-label="Illustration : ${label}">${out.join('')}</svg>${gear.note ? `<figcaption>${gear.note}</figcaption>` : ''}</figure>`;
 }
+
+// Carte du corps, de face et de dos. levels = { groupe : 0 à 3 }. Coordonnées depuis l'axe du corps, l'autre moitié est en miroir.
+const BODY = [
+  'M0 1C7 1 9 6 9 12C9 19 5 26 0 26Z', 'M0 22H5V31C11 34 18 34 23 37C25 46 21 54 19 62C17 72 16 80 17 88C19 95 20 102 19 109H0Z',
+  limb([25, 43], [31, 75], 6.5, 6, 4.5), limb([31, 75], [35, 103], 4.8, 4.8, 3), limb([35, 105], [36, 113], 3, 3.6, 2.4),
+  limb([10.5, 106], [12, 151], 9.5, 9, 6), limb([12, 151], [12, 192], 6, 6.4, 3.4), limb([12, 195], [15, 199], 3.6, 3.8, 3),
+];
+const AREAS = [
+  { Pectoraux: ['M1 38C8 35 16 37 19 42C20 50 14 56 1 54Z'], Épaules: [limb([22.5, 40], [28, 52], 4.5, 5.6, 3)], Biceps: [limb([28, 57], [31, 71], 3, 4.6, 3)],
+    Abdos: ['M1 58H8V67H1Z', 'M1 69H8V78H1Z', 'M1 80H8C8 88 5 95 1 98Z', 'M10.5 58L17.5 56C15.5 68 14.5 78 15.5 88L10.5 84Z'],
+    Cuisses: [limb([13.5, 108], [13.5, 145], 4, 7.4, 3.6)], Adducteurs: [limb([4, 110], [6.5, 130], 2, 3.4, 1.4)] },
+  { Dos: ['M0 28C4 32 9 35 16 37C10 44 5 54 0 66Z', 'M18.5 43C19 53 18 63 13 74L2 88V68C8 58 12 50 18.5 43Z'], Épaules: [limb([22.5, 40], [28, 52], 4.5, 5.6, 3)], Triceps: [limb([28, 56], [31, 72], 3, 4.8, 2.6)],
+    'Ischios et fessiers': ['M1 92C8 88 17 91 18.5 99C19.5 108 13 114 1 112Z', limb([11, 119], [12, 147], 5.5, 7, 3.6)], Mollets: [limb([12, 155], [12, 177], 3.6, 6.6, 2.4)] },
+];
+export function bodyMap(levels, label) {
+  const half = (areas) => BODY.map((d) => `<path class="skin" d="${d}"/>`).join('')
+    + Object.entries(areas).map(([g, ds]) => ds.map((d) => `<path class="l${levels[g] || 0}" data-group="${g}" d="${d}"/>`).join('')).join('');
+  return `<svg class="body-map" viewBox="0 0 200 218" role="img" aria-label="${label}">${AREAS.map((areas, i) =>
+    `<g transform="translate(${50 + i * 100} 0)"><g>${half(areas)}</g><g transform="scale(-1 1)">${half(areas)}</g><text y="214" text-anchor="middle">${i ? 'De dos' : 'De face'}</text></g>`).join('')}</svg>`;
+}

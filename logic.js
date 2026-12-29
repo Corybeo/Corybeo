@@ -450,9 +450,18 @@ export function targetError(kg, target, goal) {
   return null;
 }
 
+// Séries faites par muscle principal dans la semaine qui commence le lundi donné, et niveau de couleur (0 à 3).
+export const MUSCLE_GROUPS = [...new Set(EXERCISES.map((e) => e.group))];
+export function weekMuscles(sessions, monday) {
+  const from = dayKey(monday), to = dayKey(addDays(monday, 7)), sets = Object.fromEntries(MUSCLE_GROUPS.map((g) => [g, 0]));
+  for (const s of sessions) if (dayKey(s.start) >= from && dayKey(s.start) < to) for (const e of s.entries) sets[exercise(e.ex).group] += e.sets.length;
+  return MUSCLE_GROUPS.map((group) => ({ group, sets: sets[group], level: sets[group] >= 8 ? 3 : sets[group] >= 4 ? 2 : sets[group] ? 1 : 0 })).sort((a, b) => b.sets - a.sets);
+}
+
+export const NOTE_MAX = 200;
 export const emptyState = () => ({
   version: 1, profile: null, sessions: [], weights: {}, stretches: [],
-  minutes: 60, place: 'salle', cardio: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {},
+  minutes: 60, place: 'salle', cardio: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {},
   active: null, exportedAt: null,
 });
 
@@ -513,6 +522,7 @@ export function readBackup(data) {
     minutes: DURATIONS.includes(data.minutes) ? data.minutes : 60,
     gear: data.gear === 'libre' ? 'libre' : 'mixte',
     swaps: Object.fromEntries(Object.entries(data.swaps || {}).filter(([a, b]) => exercise(a) && (exercise(b)?.mode === 'charge' || exercise(b)?.station))),
+    notes: Object.fromEntries(Object.entries(data.notes || {}).filter(([id, t]) => exercise(id) && typeof t === 'string' && t.trim()).map(([id, t]) => [id, t.slice(0, NOTE_MAX)])),
     cardio: data.cardio !== false, mobility: data.mobility !== false, stretch: data.stretch !== false, superset: data.superset === true,
   };
 }

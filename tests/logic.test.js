@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES, WORKOUTS, SPLITS, CHAINS, DURATIONS, STRETCH_MINUTES, STRETCHES, FREE, VARIATIONS, MOBILITY, CARDIO, GOALS, PAINS, FOCUS, RECOVERY } from '../program.js';
 import * as L from '../logic.js';
-import { figureOf, figure } from '../figures.js';
+import { figureOf, figure, bodyMap } from '../figures.js';
 
 const at = (y, m, d) => new Date(y, m - 1, d, 18).toISOString();
 const sess = (start, workout, ex, ...sets) =>
@@ -353,4 +353,25 @@ test('séance manquée : elle glisse sur la semaine suivante, rien ne se perd', 
   // Semaine complète : rien à reporter. Aucune séance encore : rien non plus.
   assert.deepEqual(L.weekPlan([...two, s(5, 'C')], 3, now).late, []);
   assert.deepEqual(L.weekPlan([], 3, now).late, []);
+});
+
+test('muscles de la semaine : séries comptées du lundi au dimanche', () => {
+  const s = (d, ex, n) => ({ ...sess(at(2026, 6, d), 'A', ex, [40, 8]), entries: [{ ex, sets: Array.from({ length: n }, () => ({ w: 40, r: 8 })) }] });
+  const list = [s(7, 'presse', 9), s(8, 'presse', 3), s(10, 'goblet', 2), s(14, 'mollets', 3), s(15, 'mollets', 5)];
+  const of = (d) => Object.fromEntries(L.weekMuscles(list, at(2026, 6, d)).map((x) => [x.group, [x.sets, x.level]]));
+  assert.deepEqual(of(8).Cuisses, [5, 2]);
+  assert.deepEqual(of(8).Mollets, [3, 1]);
+  assert.deepEqual(of(8).Dos, [0, 0]);
+  assert.deepEqual(of(1).Cuisses, [9, 3]);
+  // Chaque muscle du programme a sa zone sur la carte.
+  const svg = bodyMap({}, '');
+  for (const g of L.MUSCLE_GROUPS) assert.ok(svg.includes(`data-group="${g}"`), g);
+});
+
+test('notes : gardées dans la copie, les entrées invalides sont ignorées', () => {
+  const st = { ...L.emptyState(), notes: { presse: 'Siège <4>', inconnu: 'x', goblet: 3, squat: 'a'.repeat(500) } };
+  const { notes } = L.readBackup(JSON.parse(JSON.stringify(st)));
+  assert.deepEqual(Object.keys(notes), ['presse', 'squat']);
+  assert.equal(notes.presse, 'Siège <4>');
+  assert.equal(notes.squat.length, L.NOTE_MAX);
 });

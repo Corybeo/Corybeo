@@ -1,14 +1,14 @@
 import { EXERCISES, WORKOUTS, SPLITS, LEVELS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, CARDIO, MOBILITY, STRETCHES } from './program.js';
 import * as L from './logic.js';
 import { lineChart, barChart, bindCharts } from './charts.js';
-import { figure } from './figures.js';
+import { figure, bodyMap } from './figures.js';
 
 const KEY = 'muscu';
 const $ = (s, root = document) => root.querySelector(s);
 const view = $('#view'), picker = $('#picker');
 
 let state = load();
-const ui = { tab: 'seance', open: null, month: null, day: null, ex: null, metric: 'charge', workout: null, form: null };
+const ui = { tab: 'seance', open: null, month: null, day: null, ex: null, metric: 'charge', back: 0, workout: null, form: null };
 
 function load() {
   let raw = null;
@@ -163,6 +163,16 @@ const ADVICE = {
   easier: () => 'La variante précédente était trop dure : celle-ci est plus accessible.',
 };
 
+// Note libre sur un exercice (réglage du siège, prise…) : elle revient à chaque séance.
+const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const noteField = (id) => `<label class="field memo">Ma note<textarea data-note="${id}" rows="2" maxlength="${L.NOTE_MAX}" placeholder="Siège au cran 4, prise large…">${esc(state.notes[id] || '')}</textarea></label>`;
+function writeNote(input) {
+  const id = input.dataset.note;
+  if (input.value.trim()) state.notes[id] = input.value; else delete state.notes[id];
+  document.querySelectorAll(`[data-note="${id}"]`).forEach((x) => { if (x !== input) x.value = input.value; });
+  save();
+}
+
 // Fiche d'un exercice : mouvement, machine, conseil, remplaçants. i = exercice de la séance en cours.
 function openDetail(id, slot, i = null) {
   const p = L.profileOf(state), e = L.inPhase(id, i === null ? p.phase : state.active.phase ?? p.phase, i === null ? p.goal : state.active.goal), live = i !== null;
@@ -175,6 +185,7 @@ function openDetail(id, slot, i = null) {
     <p class="fine">${e.group}. ${L.toolOf(e)}. ${goalText(e)}${e.mode === 'temps' ? '' : ' répétitions'}.</p>
     <p>${e.tip}</p>
     <a class="link" href="${video(e)}" target="_blank" rel="noopener noreferrer">Voir des vidéos</a>
+    ${noteField(id)}
     ${list.length ? `<h2>Remplacer par</h2>${live && slot ? '<label class="keep"><input type="checkbox" id="keep">Garder ce choix pour les prochaines séances en salle</label>' : ''}
       ${list.map((x) => `<button class="pick" data-act="${live ? 'swap-ex' : 'swap-slot'}" data-v="${x.id}" data-i="${i ?? ''}" data-slot="${slot || ''}"><span>${x.name}</span><small>${L.toolOf(x)}</small></button>`).join('')}` : ''}
     ${!live && state.swaps[slot] ? `<button class="secondary" data-act="unswap" data-slot="${slot}">Revenir au programme d’origine</button>` : ''}`;
@@ -272,6 +283,7 @@ function entryView(entry, i) {
   const ask = e.mode === 'charge' && n > 0 && cur > 0 && entry.asked !== n && entry.asked !== 'ok' && ['first', 'back', 'phase'].includes(entry.advice?.kind);
   return `<section class="ex open">${head}
     <details class="demo" ${n ? '' : 'open'}><summary>Voir le mouvement</summary>${draw(e)}<p class="tip-text">${e.tip}</p></details>
+    ${noteField(entry.ex)}
     ${entry.advice ? `<p class="advice">${ADVICE[entry.advice.kind](entry.advice, e)}</p>` : ''}
     ${entry.from ? `<p class="advice">Remplace ${L.exercise(entry.from).name}, qui stagnait depuis 4 séances.</p>` : ''}
     ${mate ? `<p class="advice">Enchaîne avec ${L.exercise(mate.ex).name}, puis repose-toi environ 1 min.</p>` : ''}
@@ -351,6 +363,19 @@ function sessionCard(s) {
 }
 
 /* ---------- Progrès ---------- */
+function musclesCard() {
+  const now = new Date(), list = L.weekMuscles(state.sessions, L.addDays(L.weekStart(now), -7 * ui.back));
+  const missing = list.filter((x) => !x.sets).map((x) => x.group.toLowerCase()), any = missing.length < list.length, top = Math.max(1, ...list.map((x) => x.sets));
+  const left = ui.back ? 0 : L.weekPlan(state.sessions, state.profile?.days ?? 3, now).left.length;
+  return `<h2>Muscles travaillés</h2>
+    <div class="choice two"><button data-act="back" data-v="0" aria-pressed="${!ui.back}">Cette semaine</button><button data-act="back" data-v="1" aria-pressed="${Boolean(ui.back)}">Semaine dernière</button></div>
+    <section class="card">${bodyMap(Object.fromEntries(list.map((x) => [x.group, x.level])), 'Muscles travaillés, de face et de dos. Le détail est dans la liste.')}
+      <ul class="scale" aria-hidden="true">${['0', '1 à 3', '4 à 7', '8 séries et +'].map((t, i) => `<li><i class="l${i}"></i>${t}</li>`).join('')}</ul>
+      ${any ? `<ul class="muscles">${list.filter((x) => x.sets).map((x) => `<li><span>${x.group}</span><i><b class="l${x.level}" style="width:${(x.sets / top) * 100}%"></b></i><small>${plural(x.sets, 'série')}</small></li>`).join('')}</ul>` : `<p>Aucune séance ${ui.back ? 'la semaine dernière' : 'cette semaine pour l’instant'}.</p>`}
+      ${any && missing.length ? `<p>${ui.back ? 'Pas travaillés' : 'Pas encore travaillés'} : ${missing.join(', ')}.${left ? ` Il te reste ${plural(left, 'séance')} cette semaine.` : ''}</p>` : ''}
+      <p class="fine">Chaque série compte pour le muscle principal. Les pompes font aussi travailler les triceps, par exemple.</p></section>`;
+}
+
 function progressView() {
   const done = EXERCISES.filter((e) => state.sessions.some((s) => s.entries.some((x) => x.ex === e.id)));
   if (!done.length) return `<h1>Progrès</h1><p class="empty">Termine une première séance pour voir ta courbe ici.</p>`;
@@ -360,6 +385,8 @@ function progressView() {
   const e = L.exercise(id), loaded = e.mode === 'charge', unit = loaded ? 'kg' : e.mode === 'temps' ? 's' : 'rép.';
   const m = loaded ? ui.metric : 'reps', first = pts[0][m], last = pts.at(-1)[m], diff = Math.round((last - first) * 10) / 10;
   return `<h1>Progrès</h1>
+    ${musclesCard()}
+    <h2>Par exercice</h2>
     <label class="field">Exercice<select data-change="ex">${done.map((e) => `<option value="${e.id}" ${e.id === id ? 'selected' : ''}>${e.name}</option>`).join('')}</select></label>
     ${draw(e)}
     ${loaded ? `<div class="choice two"><button data-act="metric" data-v="charge" aria-pressed="${m === 'charge'}">Charge</button><button data-act="metric" data-v="force" aria-pressed="${m === 'force'}">Force estimée</button></div>` : ''}
@@ -627,6 +654,7 @@ const actions = {
     if (state.active?.id === b.dataset.v) state.active = null;
     ui.day = null; save(); render();
   },
+  back: (b) => { ui.back = Number(b.dataset.v); render(); },
   metric: (b) => { ui.metric = b.dataset.v; render(); },
   'del-weight': (b) => {
     if (!confirm('Supprimer cette pesée ?')) return;
@@ -644,7 +672,7 @@ document.addEventListener('click', (ev) => {
   if (b) actions[b.dataset.act](b);
   else if (ev.target === picker) picker.close();
 });
-document.addEventListener('input', (ev) => { if (ev.target.dataset.f) writeField(ev.target); });
+document.addEventListener('input', (ev) => { if (ev.target.dataset.f) writeField(ev.target); if (ev.target.dataset.note) writeNote(ev.target); });
 document.addEventListener('change', (ev) => {
   if (ev.target.dataset.change === 'ex') { ui.ex = ev.target.value; render(); }
   if (['cardio', 'mobility', 'stretch', 'superset'].includes(ev.target.dataset.change)) { state[ev.target.dataset.change] = ev.target.checked; save(); render(); }
