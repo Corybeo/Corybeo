@@ -1,10 +1,13 @@
 // Calculs purs, sans accès à la page : testés dans tests/logic.test.js.
-import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, VARIATIONS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES } from './program.js';
+import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, CABLES, CARDIO, VARIATIONS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES } from './program.js';
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId.get(id);
 export const avoided = (id, pains = []) => pains.some((p) => PAINS[p].avoid.includes(id));
 export const gearOf = (e) => (e.home ? 'corps' : FREE[e.id] ? 'machine' : 'libre');
+// Matériel affiché sur la fiche et dans les listes.
+export const toolOf = (e) => (e.station ? 'Barre fixe' : e.home ? 'Poids du corps' : CABLES.includes(e.id) ? 'Câbles' : FREE[e.id] ? 'Machine' : /barre/i.test(e.name) ? 'Barre' : 'Haltères');
+export const cardioFor = (place, pains = []) => CARDIO.filter((c) => c.place === place && !avoided(c.id, pains));
 
 // Le même exercice avec la fourchette de répétitions de la phase. À la maison, c'est la variante qui évolue.
 export function inPhase(id, phase = 1, goal = 'muscle') {
@@ -198,8 +201,9 @@ export const WARMUP = 5;
 export const estimateMinutes = (plan, extra = 0, profile = undefined) =>
   Math.round(plan.reduce((t, p) => t + setup(exercise(p.ex)) + p.sets * perSet(exercise(p.ex), profile) * (p.pair ? PAIRED : 1), WARMUP + extra));
 
-export const stretchMinutesFor = (minutes, goal = 'muscle') => STRETCH_MINUTES[minutes] * (GOALS[goal].stretch || 1);
-export const cardioMinutesFor = (minutes, goal = 'muscle') => (minutes < 60 ? GOALS[goal].cardio / 2 : GOALS[goal].cardio);
+// 8 min au plus dans une séance de 45 min, pour garder 4 exercices.
+export const stretchMinutesFor = (minutes, goal = 'muscle') => Math.min(minutes < 60 ? 8 : 20, STRETCH_MINUTES[minutes] * (GOALS[goal].stretch || 1));
+export const cardioMinutesFor = (minutes, goal = 'muscle') => (minutes < 60 ? Math.min(5, GOALS[goal].cardio) : GOALS[goal].cardio);
 
 // Choisit l'exercice de chaque emplacement : niveau, variation du cycle, poids libres, choix personnels,
 // puis écarte les doublons, les exercices déconseillés et ceux qui stagnent.
@@ -210,7 +214,7 @@ export function resolveSlots(workout, profile, gear = 'mixte', swaps = {}, sessi
     const { group } = exercise(id);
     const ok = (e) => e.group === group && e.id !== id && !used.has(e.id) && !avoided(e.id, pains);
     const loaded = EXERCISES.filter((e) => ok(e) && !e.home && (gear !== 'libre' || gearOf(e) === 'libre'));
-    return (loaded.find((e) => e.id === FREE[id]) || loaded[0] || (bodyweight && EXERCISES.find((e) => ok(e) && e.home)))?.id ?? null;
+    return (loaded.find((e) => e.id === FREE[id]) || loaded[0] || (bodyweight && EXERCISES.find((e) => ok(e) && e.home && !e.station)))?.id ?? null;
   };
   return WORKOUTS[workout].salle.map((slot) => {
     let id = (level > 0 && BARBELL[slot]) || slot, from;
@@ -434,7 +438,7 @@ export function targetError(kg, target, goal) {
 
 export const emptyState = () => ({
   version: 1, profile: null, sessions: [], weights: {}, stretches: [],
-  minutes: 60, place: 'salle', mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {},
+  minutes: 60, place: 'salle', cardio: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {},
   active: null, exportedAt: null,
 });
 
@@ -494,7 +498,7 @@ export function readBackup(data) {
     profile: p ? { kg: p.kg, level: p.level, days: Number(p.days), goal: p.goal ?? 'muscle', target: p.target ?? null, focus: p.focus ?? null, pains: p.pains ?? [] } : null,
     minutes: DURATIONS.includes(data.minutes) ? data.minutes : 60,
     gear: data.gear === 'libre' ? 'libre' : 'mixte',
-    swaps: Object.fromEntries(Object.entries(data.swaps || {}).filter(([a, b]) => exercise(a) && exercise(b)?.mode === 'charge')),
-    mobility: data.mobility !== false, stretch: data.stretch !== false, superset: data.superset === true,
+    swaps: Object.fromEntries(Object.entries(data.swaps || {}).filter(([a, b]) => exercise(a) && (exercise(b)?.mode === 'charge' || exercise(b)?.station))),
+    cardio: data.cardio !== false, mobility: data.mobility !== false, stretch: data.stretch !== false, superset: data.superset === true,
   };
 }

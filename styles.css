@@ -141,23 +141,28 @@ dialog h3 { margin: 14px 0 2px; font-size: 14px; color: var(--soft); font-weight
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* Illustrations des exercices */
-.figure-ex { background: var(--bg); border-radius: 12px; padding: 4px 0; }
-.figure-ex svg { max-height: 230px; }
+.figure-ex { background: radial-gradient(ellipse at 50% 35%, #2A303B, #14171D 75%); border-radius: 12px; overflow: hidden; }
+.figure-ex svg { max-height: 250px; }
 .figure-ex figcaption { text-align: center; font-size: 13px; color: var(--soft); padding-bottom: 6px; }
-.figure-ex :is(polyline, line, path) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.figure-ex .body { stroke: var(--ink); stroke-width: 7; }
-.figure-ex .torso { stroke-width: 9; }
-.figure-ex .arm { stroke-width: 6; stroke: #D3D4D6; }
-.figure-ex .far { stroke: #8A8E97; stroke-width: 6; }
-.figure-ex .head { fill: var(--ink); }
-.figure-ex .eq { stroke: #565C68; stroke-width: 3; }
-.figure-ex .pad { fill: #565C68; }
-.figure-ex .floor { stroke: var(--line); stroke-width: 2; }
-.figure-ex .cable { stroke: #8A8E97; stroke-width: 1.5; }
-.figure-ex .pulley { fill: var(--bg); stroke: #565C68; stroke-width: 2.5; }
-.figure-ex .load { fill: var(--accent); }
-.figure-ex .load-line { stroke: var(--accent); stroke-width: 7; }
-.figure-ex .plate-disc { fill: rgb(255 207 31 / .25); stroke: var(--accent); stroke-width: 3; }
+.figure-ex path, .figure-ex line { stroke-linecap: round; stroke-linejoin: round; }
+.figure-ex .body { fill: #D5D9E1; stroke: #59616F; stroke-width: .7; }
+.figure-ex .far { fill: #8A92A1; stroke: #3E4552; stroke-width: .7; }
+.figure-ex .shoe { fill: #F6F7F9; } .figure-ex .far.shoe { fill: #A9B0BD; }
+.figure-ex .muscle { fill: var(--accent); }
+.figure-ex .eq { fill: none; stroke: #5E6778; stroke-width: 3.6; }
+.figure-ex .frame { fill: #1B1F27; stroke: #5E6778; stroke-width: 2; }
+.figure-ex .rail { fill: none; stroke: #8993A5; stroke-width: .8; }
+.figure-ex .slab { fill: #4A5262; } .figure-ex .lifted { fill: #AEB6C4; }
+.figure-ex .pad { fill: #3B4B6B; stroke: #22304B; stroke-width: .8; }
+.figure-ex .roller { fill: #3B4B6B; stroke: #7486AC; stroke-width: 1.2; }
+.figure-ex .floor { stroke: #4A5262; stroke-width: 1.5; } .figure-ex .shade { fill: rgb(0 0 0 / .35); }
+.figure-ex .cable { fill: none; stroke: #C3CAD6; stroke-width: 1.2; }
+.figure-ex .band { fill: none; stroke: #C2557A; stroke-width: 3; }
+.figure-ex .pulley, .figure-ex .wheel { fill: #1B1F27; stroke: #8993A5; stroke-width: 2; }
+.figure-ex .iron { fill: #6C7689; stroke: #262B35; stroke-width: 1; }
+.figure-ex .iron-ring { fill: none; stroke: #8993A5; stroke-width: 1.2; }
+.figure-ex .hub { fill: #E8EBF0; } .figure-ex .grip { fill: none; stroke: #C3CAD6; stroke-width: 2.6; }
+.figure-ex .plate-line { fill: none; stroke: #5E6778; stroke-width: 5; }
 .figure-ex + .figure-ex { margin-top: 8px; }
 
 .stackform { display: grid; gap: 18px; }
@@ -196,3 +201,4 @@ dialog .pick { margin-top: 0; } .pick[aria-current] { color: var(--accent); }
 .choice.wrap { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); } .choice.wrap button { padding: 4px 2px; }
 .warm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; } .warm small { flex-basis: 100%; }
 .ask { background: var(--raise); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; } .ask p { font-weight: 600; } .ask .choice button { background: var(--line); font-size: 15px; }
+.ex > .primary { width: calc(100% - 32px); margin: 12px 16px 4px; }

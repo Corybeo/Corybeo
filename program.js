@@ -4,9 +4,11 @@
 // step = palier de charge (kg). ratio = charge de départ d'un débutant, en part du poids du corps.
 // floor = charge minimale possible (barre vide). « Charge par haltère » dans le conseil => each.
 const ex = (id, name, group, min, max, step, ratio, tip, floor = step) =>
-  ({ id, name, group, min, max, step, ratio, floor, tip, mode: 'charge', compound: min === 8, each: tip.startsWith('Charge par haltère') });
+  ({ id, name, group, min, max, step, ratio, floor, tip, mode: 'charge', compound: min === 8, each: tip.match(/^Charge (par (haltère|côté))/)?.[1] });
 // ---------- Maison ---------- mode « corps » : répétitions ; mode « temps » : secondes.
 const body = (id, name, group, min, max, tip, mode = 'corps') => ({ id, name, group, min, max, tip, mode, home: true });
+// Barre fixe et barres parallèles : poids du corps, mais seulement en salle.
+const station = (...args) => ({ ...body(...args), station: true });
 
 export const EXERCISES = [
   ex('presse', 'Presse à cuisses', 'Cuisses', 8, 12, 5, 0.6, 'Pieds largeur d’épaules. Descends tant que le bas du dos reste collé au dossier.'),
@@ -56,6 +58,20 @@ export const EXERCISES = [
   ex('crunch-h', 'Crunch lesté, haltère', 'Abdos', 10, 15, 1, 0.05, 'Haltère contre la poitrine. Décolle les omoplates en soufflant.'),
   ex('twist-h', 'Rotations assises, haltère', 'Abdos', 10, 15, 1, 0.05, 'Buste incliné, dos long. Tourne les épaules. Répétitions par côté.'),
 
+  // Station de câbles (« cable jungle »)
+  ex('ecarte-p', 'Écarté aux deux poulies, debout', 'Pectoraux', 12, 15, 2.5, 0.08, 'Charge par côté. Poulies hautes, un pas en avant. Referme les bras devant toi, coudes à peine fléchis.'),
+  ex('tirage-bras', 'Tirage bras tendus à la poulie haute', 'Dos', 10, 15, 2.5, 0.15, 'Buste légèrement penché, bras presque tendus. Ramène la barre vers les cuisses en serrant le dos.'),
+  ex('face-pull', 'Tirage vers le visage, corde', 'Épaules', 12, 15, 2.5, 0.13, 'Poulie à hauteur des yeux. Tire la corde vers le visage, coudes hauts et ouverts.'),
+  ex('elev-lat-p', 'Élévation latérale à la poulie basse', 'Épaules', 12, 15, 1.25, 0.04, 'Le câble passe devant toi. Monte à hauteur d’épaule, sans élan. Répétitions pour chaque bras.'),
+  ex('kickback-p', 'Extension de hanche à la poulie basse', 'Ischios et fessiers', 12, 15, 2.5, 0.08, 'Sangle à la cheville, mains en appui. Pousse la jambe en arrière sans cambrer. Répétitions pour chaque jambe.'),
+  ex('rotation-p', 'Rotation du buste à la poulie', 'Abdos', 10, 15, 2.5, 0.1, 'Poulie à hauteur de poitrine, de côté. Tourne les épaules, bassin stable. Répétitions pour chaque côté.'),
+  // Barre
+  ex('rdl-b', 'Soulevé de terre roumain, barre', 'Ischios et fessiers', 8, 12, 2.5, 0.35, 'Barre comprise dans la charge. Elle glisse le long des cuisses, hanches en arrière, dos plat.', 20),
+  ex('sdt', 'Soulevé de terre, barre', 'Ischios et fessiers', 8, 12, 5, 0.45, 'Barre comprise dans la charge. Barre contre les tibias, dos plat, pousse dans le sol. Demande qu’on vérifie ton geste au début.', 20),
+  ex('dev-mil', 'Développé militaire, barre', 'Épaules', 8, 12, 2.5, 0.22, 'Barre comprise dans la charge. Debout, fessiers et abdos serrés, pousse sans cambrer.', 20),
+  ex('curl-b', 'Curl, barre EZ', 'Biceps', 10, 15, 2.5, 0.17, 'Barre comprise dans la charge. Coudes fixes le long du corps, sans balancer le buste.', 10),
+  ex('dev-serre', 'Développé couché prise serrée, barre', 'Triceps', 8, 12, 2.5, 0.27, 'Barre comprise dans la charge. Mains à largeur d’épaules, coudes près du corps. Utilise les sécurités.', 20),
+
   body('m-squat', 'Squat', 'Cuisses', 12, 20, 'Pieds largeur d’épaules, talons au sol, buste droit.'),
   body('m-squat-pause', 'Squat lent avec pause', 'Cuisses', 10, 15, 'Descends en 3 secondes, tiens 2 secondes en bas, remonte.'),
   body('m-squat-cosaque', 'Squat cosaque', 'Cuisses', 6, 12, 'Jambes très écartées, descends sur une jambe, l’autre reste tendue. Répétitions par jambe.'),
@@ -87,6 +103,11 @@ export const EXERCISES = [
   body('m-planche-longue', 'Planche bras avancés', 'Abdos', 15, 40, 'Comme la planche, coudes avancés devant les épaules.', 'temps'),
   body('m-lateral-g', 'Planche latérale sur les genoux', 'Abdos', 15, 40, 'Coude sous l’épaule, bassin haut. Durée par côté.', 'temps'),
   body('m-lateral', 'Planche latérale', 'Abdos', 15, 45, 'Coude sous l’épaule, corps aligné. Durée par côté.', 'temps'),
+
+  station('tractions-e', 'Tractions avec élastique', 'Dos', 5, 12, 'Genoux dans l’élastique accroché à la barre. Plus il est épais, plus il aide. Tire les coudes vers le bas.'),
+  station('tractions', 'Tractions à la barre fixe', 'Dos', 3, 12, 'Mains un peu plus larges que les épaules. Monte le menton à la barre, redescends lentement.'),
+  station('dips', 'Dips aux barres parallèles', 'Triceps', 4, 12, 'Descends jusqu’à avoir les bras à l’horizontale, pas plus bas. Épaules basses.'),
+  station('releve-genoux', 'Relevé de genoux suspendu', 'Abdos', 6, 15, 'Suspendu à la barre. Monte les genoux en enroulant le bassin, sans te balancer.'),
 ];
 
 // À la maison la charge ne change pas : on passe à la variante suivante, plus difficile.
@@ -116,19 +137,19 @@ export const WORKOUTS = {
     salle: ['rdl', 'dev-epaules-h', 'rowing-p', 'leg-ext', 'ecarte-h', 'mollets-h', 'curl-marteau', 'crunch-p'],
     maison: ['fentes', 'epaules', 'dos', 'ischios', 'pompes', 'lateral', 'mollets', 'triceps'] },
   C: { name: 'Corps entier C', zone: 'tout',
-    salle: ['presse', 'dev-incline', 'rowing-h', 'hip-thrust', 'elev-lat-m', 'triceps-front', 'curl-poulie', 'crunch-h'],
+    salle: ['presse', 'dev-incline', 'rowing-h', 'hip-thrust', 'elev-lat-p', 'triceps-front', 'curl-b', 'rotation-p'],
     maison: ['squat', 'pompes', 'dos', 'pont', 'lateral', 'triceps', 'fentes', 'planche'] },
   H1: { name: 'Haut du corps 1', zone: 'haut',
-    salle: ['dev-couche-h', 'tirage-v', 'dev-epaules-h', 'rowing-p', 'elev-lat', 'curl', 'triceps-poulie', 'oiseau'],
+    salle: ['dev-couche-h', 'tirage-v', 'dev-epaules-h', 'rowing-h', 'ecarte-p', 'curl', 'triceps-poulie', 'face-pull'],
     maison: ['pompes', 'dos', 'epaules', 'planche', 'triceps', 'abdos'] },
   B1: { name: 'Bas du corps 1', zone: 'bas',
     salle: ['goblet', 'rdl', 'leg-ext', 'leg-curl', 'mollets-h', 'crunch-m', 'fentes-lat', 'adducteurs'],
     maison: ['squat', 'pont', 'fentes', 'mollets', 'abdos', 'ischios', 'lateral'] },
   H2: { name: 'Haut du corps 2', zone: 'haut',
-    salle: ['dev-incline', 'rowing-m', 'chest-press', 'rowing-h', 'elev-lat-m', 'curl-marteau', 'triceps-front', 'oiseau-h'],
+    salle: ['dev-incline', 'rowing-b', 'chest-press', 'rowing-p', 'elev-lat-p', 'curl-b', 'triceps-front', 'oiseau-h'],
     maison: ['epaules', 'dos', 'pompes', 'lateral', 'triceps', 'planche'] },
   B2: { name: 'Bas du corps 2', zone: 'bas',
-    salle: ['presse', 'hip-thrust-b', 'fentes', 'leg-curl', 'mollets-h', 'crunch-p', 'squat-sumo', 'abducteurs'],
+    salle: ['presse', 'hip-thrust-b', 'fentes', 'leg-curl', 'mollets-h', 'crunch-p', 'squat-sumo', 'kickback-p'],
     maison: ['fentes', 'ischios', 'squat', 'mollets', 'planche', 'pont', 'abdos'] },
 };
 
@@ -145,7 +166,9 @@ export const LEVELS = [
   { name: 'Avancé', hint: 'plus de 3 ans', factor: 1.7 },
 ];
 // À partir du niveau intermédiaire, ces exercices passent à la barre.
-export const BARBELL = { goblet: 'squat', 'dev-couche-h': 'dev-couche' };
+export const BARBELL = { goblet: 'squat', 'dev-couche-h': 'dev-couche', rdl: 'rdl-b', 'dev-epaules-h': 'dev-mil' };
+// Exercices aux câbles : ils se font à la station de poulies.
+export const CABLES = ['tirage-v', 'rowing-p', 'curl-poulie', 'triceps-poulie', 'triceps-nuque', 'crunch-p', 'ecarte-p', 'tirage-bras', 'face-pull', 'elev-lat-p', 'kickback-p', 'rotation-p'];
 
 // Équivalent en poids libres de chaque machine ou poulie. Sert aussi à reconnaître les machines.
 export const FREE = {
@@ -154,6 +177,7 @@ export const FREE = {
   'pec-deck': 'ecarte-h', 'tirage-v': 'pullover', 'rowing-p': 'rowing-h', 'rowing-m': 'rowing-b',
   'dev-epaules': 'dev-epaules-h', 'elev-lat-m': 'elev-lat', oiseau: 'oiseau-h', 'curl-poulie': 'curl',
   'triceps-poulie': 'triceps-h', 'triceps-nuque': 'triceps-front', 'crunch-m': 'crunch-h', 'crunch-p': 'twist-h',
+  'ecarte-p': 'ecarte-h', 'tirage-bras': 'pullover', 'face-pull': 'oiseau-h', 'elev-lat-p': 'elev-lat', 'kickback-p': 'hip-thrust-b', 'rotation-p': 'twist-h',
 };
 
 // ---------- Évolution : un cycle = 3 phases de 4 semaines, puis 1 semaine légère ----------
@@ -168,19 +192,19 @@ export const PHASES = [
 export const RECOVERY = 3; // indice de la semaine légère
 
 // ---------- Objectifs ----------
-// reps = répétitions par phase, [grands exercices, autres]. cardio = minutes en fin de séance.
+// reps = répétitions par phase, [grands exercices, autres]. cardio = minutes en début de séance (5 au maximum pour une séance de 45 min, 3 pour les objectifs qui demandent plus de repos ou d’étirements).
 const CLASSIC = [[[10, 15], [12, 15]], [[8, 12], [10, 15]], [[6, 10], [10, 12]]];
 const GENTLE = [[[12, 15], [12, 15]], [[10, 15], [10, 15]], [[8, 12], [10, 12]]];
 export const GOALS = {
-  muscle: { name: 'Prise de muscle', hint: 'plus de volume, poids qui monte doucement', reps: CLASSIC, cardio: 0,
+  muscle: { name: 'Prise de muscle', hint: 'plus de volume, poids qui monte doucement', reps: CLASSIC, cardio: 5,
     advice: 'Vise une hausse lente du poids. Mange assez, avec des protéines à chaque repas.' },
   perte: { name: 'Perte de poids', hint: 'garder le muscle, ajouter du cardio', reps: CLASSIC, cardio: 10,
     advice: 'La muscu aide à garder ton muscle, la perte vient surtout de l’alimentation. Marche aussi les jours sans séance.' },
-  force: { name: 'Force', hint: 'charges lourdes, repos longs', reps: [[[8, 12], [10, 15]], [[6, 10], [8, 12]], [[5, 8], [8, 12]]], cardio: 0, extraRest: 0.5,
+  force: { name: 'Force', hint: 'charges lourdes, repos longs', reps: [[[8, 12], [10, 15]], [[6, 10], [8, 12]], [[5, 8], [8, 12]]], cardio: 3, extraRest: 0.5,
     advice: 'Prends tout ton repos entre les séries et garde un geste propre avant d’ajouter du poids.' },
   forme: { name: 'Remise en forme', hint: 'séances simples et cardio', reps: GENTLE, cardio: 10,
     advice: 'Repère de l’OMS : 150 min d’activité modérée par semaine, la marche rapide compte.' },
-  souplesse: { name: 'Souplesse', hint: 'étirements plus longs', reps: GENTLE, cardio: 0, stretch: 2,
+  souplesse: { name: 'Souplesse', hint: 'étirements plus longs', reps: GENTLE, cardio: 3, stretch: 2,
     advice: 'La régularité compte plus que l’intensité : ajoute des étirements seuls les jours de repos.' },
 };
 // Un cycle sur deux, ces exercices changent pour continuer à progresser.
@@ -189,10 +213,21 @@ export const VARIATIONS = {
   'rowing-p': 'rowing-b', 'rowing-m': 'rowing-b', 'rowing-h': 'rowing-m', 'dev-epaules': 'dev-epaules-h', 'hip-thrust': 'hip-thrust-b',
   curl: 'curl-poulie', 'curl-poulie': 'curl', 'triceps-poulie': 'triceps-h', 'triceps-front': 'triceps-nuque',
   'crunch-m': 'crunch-p', 'crunch-p': 'crunch-m', 'pec-deck': 'ecarte-h', 'ecarte-h': 'pec-deck', oiseau: 'oiseau-h',
+  'ecarte-p': 'ecarte-h', 'face-pull': 'oiseau-h', 'elev-lat-p': 'elev-lat', 'curl-b': 'curl-marteau', 'rotation-p': 'crunch-h', 'kickback-p': 'fentes-lat',
 };
 
 export const DURATIONS = [45, 60, 90];
 export const STRETCH_MINUTES = { 45: 5, 60: 7, 90: 10 };
+
+// ---------- Cardio (en premier) ----------
+export const CARDIO = [
+  { id: 'c-tapis', name: 'Marche rapide sur tapis', place: 'salle', tip: 'Ajoute un peu de pente plutôt que de courir. Sans te tenir aux barres.' },
+  { id: 'c-velo', name: 'Vélo', place: 'salle', tip: 'Selle réglée pour garder le genou à peine fléchi en bas.' },
+  { id: 'c-elliptique', name: 'Vélo elliptique', place: 'salle', tip: 'Buste droit, pousse avec les jambes et accompagne avec les bras.' },
+  { id: 'c-rameur', name: 'Rameur', place: 'salle', tip: 'Pousse avec les jambes, puis tire les bras. Dos long.' },
+  { id: 'c-genoux', name: 'Montées de genoux', place: 'maison', tip: 'Sur place, à ton rythme. En version douce, marche en levant les genoux.' },
+  { id: 'c-jacks', name: 'Jumping jacks', place: 'maison', tip: 'Réceptions souples. En version douce, écarte un pied après l’autre, sans sauter.' },
+];
 
 // ---------- Mobilité (avant) : mouvements dynamiques, environ 45 s chacun ----------
 export const MOBILITY = [
@@ -225,11 +260,11 @@ export const STRETCHES = [
 // ---------- Douleurs : exercices, mobilité et étirements écartés ----------
 export const PAINS = {
   dos: { name: 'Dos', avoid: ['squat', 'rdl', 'rowing-b', 'hip-thrust-b', 'oiseau-h', 'squat-sumo', 'pullover', 'crunch-m', 'crunch-p', 'crunch-h', 'twist-h',
-    'm-superman', 'm-crunch-inv', 'fente-rotation', 'e-torsion', 'e-abdos'] },
+    'rdl-b', 'sdt', 'dev-mil', 'rotation-p', 'releve-genoux', 'c-rameur', 'm-superman', 'm-crunch-inv', 'fente-rotation', 'e-torsion', 'e-abdos'] },
   epaules: { name: 'Épaules', avoid: ['dev-couche', 'dev-incline', 'dev-epaules', 'dev-epaules-h', 'elev-lat', 'elev-lat-m', 'ecarte-h', 'pec-deck', 'pullover',
-    'triceps-h', 'triceps-nuque', 'm-piquees', 'm-piquees-lentes', 'm-pompes-archer', 'm-anges', 'm-nageur', 'cercles-bras', 'e-pecs', 'e-triceps'] },
+    'triceps-h', 'triceps-nuque', 'ecarte-p', 'tirage-bras', 'elev-lat-p', 'dev-mil', 'dev-serre', 'tractions', 'tractions-e', 'dips', 'releve-genoux', 'c-jacks', 'm-piquees', 'm-piquees-lentes', 'm-pompes-archer', 'm-anges', 'm-nageur', 'cercles-bras', 'e-pecs', 'e-triceps'] },
   genoux: { name: 'Genoux', avoid: ['squat', 'goblet', 'fentes', 'fentes-lat', 'squat-sumo', 'leg-ext', 'm-squat-pause', 'm-squat-cosaque', 'm-fentes', 'm-fentes-lentes',
-    'squat-leger', 'fente-rotation', 'e-quadri', 'e-hanche', 'e-dos'] },
+    'c-jacks', 'squat-leger', 'fente-rotation', 'e-quadri', 'e-hanche', 'e-dos'] },
 };
 
 // ---------- Zone prioritaire ----------
