@@ -389,3 +389,15 @@ test('calories : proportionnelles au poids et au travail fait, gardées dans la 
   assert.deepEqual(['2026-05-01', '2026-06-08', '2026-06-25'].map((d) => L.weightOn(st, L.fromKey(d))), [80, 80, 76]);
   assert.equal(L.readBackup({ ...JSON.parse(JSON.stringify(st)), cardioMinutes: 999 }).cardioMinutes, null);
 });
+
+test('couleurs : lisibles sur fond sombre et avec du texte foncé', () => {
+  const lum = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  for (const [name, c] of Object.values(L.ACCENTS)) {
+    assert.ok(ratio(c, '#23262C') >= 4.5 && ratio(c, '#17130A') >= 4.5, name);
+    assert.ok(ratio('#F4F3EE', L.mix(c, '#17191D', 0.17)) >= 4.5, name);
+  }
+  assert.equal(L.mix('#FFFFFF', '#000000', 0.5), '#808080');
+  assert.equal(L.readBackup({ ...L.emptyState(), accent: 'bleu' }).accent, 'bleu');
+  assert.equal(L.readBackup({ ...L.emptyState(), accent: 'x' }).accent, 'jaune');
+});

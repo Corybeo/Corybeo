@@ -480,10 +480,18 @@ export function sessionMuscles(entries) {
   return [...map.values()].map((x) => ({ ...x, level: !x.done ? 1 : x.done < x.total ? 2 : 3 }));
 }
 
+// Couleurs d'accent : claires, pour rester lisibles sur fond sombre et porter du texte foncé.
+export const ACCENTS = {
+  jaune: ['Jaune', '#FFCF1F'], orange: ['Orange', '#FF9A3D'], corail: ['Corail', '#FF8178'], rose: ['Rose', '#FF8AC0'],
+  violet: ['Violet', '#B79CFF'], bleu: ['Bleu', '#6CB4FF'], turquoise: ['Turquoise', '#3FD9C8'], vert: ['Vert', '#6FDD7A'],
+};
+// Mélange de deux couleurs, calculé ici car les anciens iPhone ne savent pas le faire en CSS.
+export const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+
 export const NOTE_MAX = 200;
 export const emptyState = () => ({
   version: 1, profile: null, sessions: [], weights: {}, stretches: [],
-  minutes: 60, place: 'salle', cardio: true, cardioMinutes: null, kcal: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {},
+  minutes: 60, place: 'salle', cardio: true, cardioMinutes: null, kcal: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {}, accent: 'jaune',
   active: null, exportedAt: null,
 });
 
@@ -544,6 +552,7 @@ export function readBackup(data) {
     ...emptyState(), sessions, weights, stretches,
     profile: p ? { kg: p.kg, level: p.level, days: Number(p.days), goal: p.goal ?? 'muscle', target: p.target ?? null, focus: p.focus ?? null, pains: p.pains ?? [] } : null,
     minutes: DURATIONS.includes(data.minutes) ? data.minutes : 60,
+    accent: Object.hasOwn(ACCENTS, data.accent) ? data.accent : 'jaune',
     gear: data.gear === 'libre' ? 'libre' : 'mixte',
     swaps: Object.fromEntries(Object.entries(data.swaps || {}).filter(([a, b]) => exercise(a) && (exercise(b)?.mode === 'charge' || exercise(b)?.station))),
     notes: Object.fromEntries(Object.entries(data.notes || {}).filter(([id, t]) => exercise(id) && typeof t === 'string' && t.trim()).map(([id, t]) => [id, t.slice(0, NOTE_MAX)])),
