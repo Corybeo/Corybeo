@@ -1,7 +1,8 @@
-import { EXERCISES, WORKOUTS, SPLITS, LEVELS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, CARDIO, CARDIO_MAX, MOBILITY, STRETCHES } from './program.js';
+import { EXERCISES, WORKOUTS, SPLITS, LEVELS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, CARDIO, CARDIO_MAX, MOBILITY, STRETCHES, YOGA_MINUTES } from './program.js';
 import * as L from './logic.js';
 import { lineChart, barChart, bindCharts } from './charts.js';
 import { figure, bodyMap } from './figures.js';
+import { SOUNDS, play, stop, ring } from './sounds.js';
 
 const KEY = 'muscu';
 const $ = (s, root = document) => root.querySelector(s);
@@ -74,10 +75,11 @@ function applyAccent() {
 
 let shownOpen = null;
 function render(top = false) {
-  view.innerHTML = { seance: !state.profile ? onboardingView : !state.active ? homeView : state.active.type === 'stretch' ? stretchView : sessionView, calendrier: calendarView, progres: progressView, poids: weightView, reglages: settingsView }[ui.tab]();
+  view.innerHTML = { seance: !state.profile ? onboardingView : !state.active ? homeView : state.active.type === 'yoga' ? yogaView : state.active.type === 'stretch' ? stretchView : sessionView, calendrier: calendarView, progres: progressView, poids: weightView, reglages: settingsView }[ui.tab]();
   $('#tabs').innerHTML = Object.entries(TABS).map(([k, t]) =>
     `<button data-act="tab" data-v="${k}" ${k === ui.tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>${t}</button>`).join('');
   bindCharts(view);
+  if (ui.tab === 'seance' && state.active?.type === 'yoga') paintYoga();
   if (top) scrollTo(0, 0);
   // Un autre bloc vient de s'ouvrir : on l'amène sous l'en-tête, au lieu de garder l'ancienne position.
   else if (ui.tab === 'seance' && state.active && ui.open !== null && ui.open !== shownOpen) $('.ex.open:not(.map)')?.scrollIntoView({ block: 'start' });
@@ -170,6 +172,7 @@ function homeView() {
       <div class="phases" role="img" aria-label="Cycle ${p.cycle}, phase ${p.phase + 1} sur ${PHASES.length}">${PHASES.map((_, i) => `<i><b style="width:${i < p.phase ? 100 : i > p.phase ? 0 : (p.week / PHASES[p.phase].weeks) * 100}%"></b></i>`).join('')}</div>
       <p class="fine">${GOALS[p.goal].name}. ${cap(PHASES[p.phase].goal)}. </p><button class="link" data-act="program">Voir la progression</button></section>
     <section class="card"><h2>Étirements seuls</h2><p>Pour un jour de repos, sur ton tapis.</p><div class="choice three">${[10, 15, 20].map((m) => `<button data-act="start-stretch" data-v="${m}">${m} min</button>`).join('')}</div></section>
+    <section class="card"><h2>Yoga</h2><p>Séance guidée pour débutant : les postures s’enchaînent, avec la respiration et un son relaxant.</p><div class="choice three">${YOGA_MINUTES.map((m) => `<button data-act="start-yoga" data-v="${m}">${m} min</button>`).join('')}</div></section>
     ${since >= 8 ? '<p class="note">Pense à sauvegarder tes données. <button class="link" data-act="tab" data-v="reglages">Ouvrir les réglages</button></p>' : ''}`;
 }
 
@@ -372,6 +375,76 @@ function openPicker(title, list, act, i = '') {
 }
 const unused = () => EXERCISES.filter((e) => !(e.station && state.active.place === 'maison') && !L.avoided(e.id, L.profileOf(state).pains) && !state.active.entries.some((x) => x.ex === e.id));
 
+/* ---------- Yoga ---------- */
+const SETTLE = 10; // secondes pour s'installer au début de chaque posture
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const poseName = (x) => L.yogaPose(x.id).name + (x.side ? `, ${x.side === 1 ? 'premier côté' : 'autre côté'}` : '');
+let ticker = null, lastTick = 0, lock = null, lockFailed = false;
+
+function yogaView() {
+  const { steps, i, minutes } = state.active, x = steps[i], pose = L.yogaPose(x.id), next = steps[i + 1];
+  return `<div class="stick"><header class="live"><div><h1>Yoga, ${minutes} min</h1><p>Posture ${i + 1} sur ${steps.length}</p></div><button class="link" data-act="cancel">Abandonner</button></header>
+      <div class="meter"><i id="yoga-bar"></i></div></div>
+    <section class="card yoga ${x.side === 2 ? 'flip' : ''}"><h2>${poseName(x)}</h2>${draw(pose)}<p>${pose.tip}</p>
+      <div class="breath"><span class="ball"><i id="ball"></i></span><div><b id="cue"></b><span id="left"></span></div></div>
+      <div class="playrow"><button class="secondary" data-act="yoga-go" data-d="-1" aria-label="Posture précédente" ${i ? '' : 'disabled'}>‹</button>
+        <button class="primary" data-act="yoga-play">${ticker ? 'Pause' : yogaSpent() ? 'Reprendre' : 'Commencer'}</button>
+        <button class="secondary" data-act="yoga-go" data-d="1" aria-label="Posture suivante" ${next ? '' : 'disabled'}>›</button></div>
+      <p class="fine">${next ? `Ensuite : ${poseName(next)}.` : 'Dernière posture.'} Tu dois sentir une tension, jamais une douleur.</p></section>
+    <section class="card">${choice('Son', 'yoga-sound', Object.entries(SOUNDS), state.sound).replace('"choice"', '"choice wrap trio"')}
+      <p class="fine">« Cloche » : seulement un tintement à chaque changement. Rien ne s’entend ? Enlève le mode silencieux de l’iPhone et monte le volume.</p></section>
+    ${ticker && lockFailed ? '<p class="note">Ton téléphone peut se verrouiller et mettre la séance en pause. Pour l’éviter : Réglages de l’iPhone, Luminosité et affichage, Verrouillage auto.</p>' : ''}
+    <button class="secondary" data-act="yoga-end">Terminer maintenant</button>`;
+}
+const yogaSpent = () => state.active.spent;
+function paintYoga() {
+  if (!$('#cue')) return;
+  const { steps, i, at } = state.active, x = steps[i], b = L.breath(at), total = steps.reduce((t, s) => t + s.seconds, 0);
+  const cue = !ticker ? 'En pause' : at < SETTLE ? 'Installe-toi' : b.in ? 'Inspire' : 'Expire';
+  if ($('#cue').textContent !== cue) $('#cue').textContent = cue;
+  $('#left').textContent = `encore ${clock(Math.ceil(x.seconds - at))}`;
+  $('#ball').style.transform = `scale(${!ticker || at < SETTLE || still.matches ? 0.5 : 0.35 + 0.65 * b.size})`;
+  $('#yoga-bar').style.width = `${((steps.slice(0, i).reduce((t, s) => t + s.seconds, 0) + at) / total) * 100}%`;
+}
+function yogaRun() {
+  lastTick = performance.now();
+  clearInterval(ticker);
+  ticker = setInterval(yogaTick, 200);
+  play(state.sound);
+  lockFailed = !navigator.wakeLock;
+  navigator.wakeLock?.request('screen').then((l) => { if (ticker) lock = l; else l.release(); }).catch(() => { lockFailed = true; if (ticker && ui.tab === 'seance') render(); });
+}
+function yogaPause() {
+  clearInterval(ticker); ticker = null;
+  stop();
+  lock?.release().catch(() => {}); lock = null;
+}
+function yogaTick() {
+  const a = state.active, now = performance.now();
+  // Un écran figé ne fait pas sauter de posture : on compte au plus une seconde à la fois.
+  const d = Math.min(1, (now - lastTick) / 1000);
+  lastTick = now; a.at += d; a.spent += d;
+  if (a.at >= a.steps[a.i].seconds) {
+    ring();
+    if (a.i === a.steps.length - 1) { setTimeout(yogaFinish, 0); clearInterval(ticker); return; }
+    a.i++; a.at = 0; save();
+    if (ui.tab === 'seance') render();
+  } else paintYoga();
+}
+function yogaFinish() {
+  const { start, spent } = state.active, minutes = Math.round(spent / 60);
+  yogaPause();
+  if (minutes) state.stretches.push({ start, minutes, kind: 'yoga' });
+  state.active = null;
+  if (save()) toast(minutes ? `Yoga enregistré, ${minutes} min.` : 'Moins d’une minute : rien n’est enregistré.');
+  if (minutes) { ui.tab = 'calendrier'; ui.month = null; ui.day = null; } else ui.tab = 'seance';
+  render(true);
+}
+// Écran verrouillé ou autre appli : l'iPhone arrête la page, donc on met en pause proprement.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && ticker) { yogaPause(); save(); if (ui.tab === 'seance') render(); }
+});
+
 /* ---------- Calendrier ---------- */
 function calendarView() {
   const now = new Date();
@@ -386,7 +459,7 @@ function calendarView() {
     const today = `${key === L.dayKey(now) ? 'today' : ''} ${soft.has(key) ? 'soft' : ''}`;
     return list
       ? `<button class="${today}" data-act="day" data-v="${key}" aria-pressed="${ui.day === key}" aria-label="${date(d)}, séance ${list.map((s) => s.workout).join(' et ')}">${plate(list.at(-1).workout)}</button>`
-      : `<span class="${today}" ${soft.has(key) ? `aria-label="${date(d)}, étirements"` : ''}>${i + 1}</span>`;
+      : `<span class="${today}" ${soft.has(key) ? `aria-label="${date(d)}, étirements ou yoga"` : ''}>${i + 1}</span>`;
   }).join('');
   const weeks = L.weeklyCounts(state.sessions, now, 8);
   const streak = L.weekStreak(state.sessions, now);
@@ -395,7 +468,7 @@ function calendarView() {
   return `<h1>Calendrier</h1>
     <div class="stats"><div><b>${weeks.at(-1).n}</b>${state.profile ? `sur ${state.profile.days} ` : ''}cette semaine</div><div><b>${streak}</b>${streak > 1 ? 'semaines' : 'semaine'} d’affilée</div><div><b>${state.sessions.length}</b>au total</div></div>
     <section class="card"><div class="month"><button data-act="month" data-d="-1" aria-label="Mois précédent">‹</button><h2>${cap(date(m, { month: 'long', year: 'numeric' }))}</h2><button data-act="month" data-d="1" aria-label="Mois suivant" ${m >= new Date(now.getFullYear(), now.getMonth(), 1) ? 'disabled' : ''}>›</button></div>
-      <div class="cal"><i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i>${'<span></span>'.repeat((m.getDay() + 6) % 7)}${cells}</div>${soft.size ? '<p class="legend"><i class="s"></i>Étirements seuls</p>' : ''}</section>
+      <div class="cal"><i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i>${'<span></span>'.repeat((m.getDay() + 6) % 7)}${cells}</div>${soft.size ? '<p class="legend"><i class="s"></i>Étirements ou yoga</p>' : ''}</section>
     <section class="card"><h2>Séances par semaine</h2>${barChart(weeks, 'Séances par semaine')}</section>
     <h2>${ui.day ? cap(date(L.fromKey(ui.day))) : 'Séances du mois'}</h2>
     ${shown.length ? shown.map(sessionCard).join('') : '<p class="empty">Aucune séance ce mois-ci.</p>'}`;
@@ -572,6 +645,15 @@ const actions = {
     state.active = { type: 'stretch', start: new Date().toISOString(), minutes, stretches: L.stretchesFor(L.ALL_GROUPS, minutes, L.profileOf(state).pains).map((x) => ({ ...x, done: false })) };
     save(); render(true);
   },
+  'start-yoga': (b) => {
+    const minutes = Number(b.dataset.v);
+    state.active = { type: 'yoga', start: new Date().toISOString(), minutes, steps: L.yogaFor(minutes, L.profileOf(state).pains), i: 0, at: 0, spent: 0 };
+    save(); render(true);
+  },
+  'yoga-play': () => { if (ticker) yogaPause(); else yogaRun(); save(); render(); $('[data-act="yoga-play"]').focus({ preventScroll: true }); },
+  'yoga-go': (b) => { const a = state.active; a.i = Math.max(0, Math.min(a.steps.length - 1, a.i + Number(b.dataset.d))); a.at = 0; save(); render(); },
+  'yoga-sound': (b) => { state.sound = b.dataset.v; if (ticker) play(state.sound); save(); render(); },
+  'yoga-end': () => { if (confirm('Terminer le yoga maintenant ? Le temps déjà fait sera enregistré.')) yogaFinish(); },
   'skip-cardio': () => { state.active.cardio = []; ui.open = firstOpen(state.active); save(); render(); },
   'drop-cardio': () => { state.cardio = false; actions['skip-cardio'](); toast('Cardio retiré. Tu peux le remettre dans les options, sur l’accueil.'); },
   'cardio-time': (b) => {
@@ -650,7 +732,8 @@ const actions = {
   'swap-slot': (b) => { state.swaps[b.dataset.slot] = b.dataset.v; picker.close(); save(); render(); },
   unswap: (b) => { delete state.swaps[b.dataset.slot]; picker.close(); save(); render(); },
   cancel: () => {
-    if (!confirm(state.active.type === 'stretch' ? 'Abandonner les étirements ?' : state.active.editing ? 'Annuler les modifications ?' : 'Abandonner cette séance ? Les séries validées seront perdues.')) return;
+    if (!confirm(state.active.type === 'yoga' ? 'Abandonner le yoga ? Rien ne sera enregistré.' : state.active.type === 'stretch' ? 'Abandonner les étirements ?' : state.active.editing ? 'Annuler les modifications ?' : 'Abandonner cette séance ? Les séries validées seront perdues.')) return;
+    yogaPause();
     state.active = null; save(); render(true);
   },
   finish: () => {

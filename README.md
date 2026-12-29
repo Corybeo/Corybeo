@@ -8,6 +8,7 @@ Appli web de suivi de musculation, pensée pour l'iPhone. Elle s'installe sur l'
 - **Matériel** : haltères, barre, station de câbles, machines et barre fixe. Chaque séance mélange poids libres et machines. Un réglage permet de n'utiliser que des poids libres, et chaque exercice peut être remplacé.
 - **Maison** : séance équivalente sur tapis, qui remplace une séance en salle.
 - **Mobilité et étirements** : avant, après, ou seuls (10, 15 ou 20 min), selon les muscles du jour.
+- **Yoga** : séance guidée de 10, 15 ou 20 min pour débutant. Les postures s'enchaînent seules, avec la respiration et un son au choix (vagues, pluie, nappe, cloche ou coupé), fabriqué dans `sounds.js`. Les postures sont dans `YOGA`, à la fin de `program.js`.
 - **Illustrations** : mouvement animé et machine pour chaque exercice, même personnage partout, muscles travaillés en jaune. Dessins faits pour l'appli, sans image externe.
 - **Calories** : dépense estimée avant, pendant et après la séance (effort × poids × durée, valeurs `met` et `METS` de `program.js`). Une option la cache.
 - **Style** : « Classique » ou « Verre » (transparences et reflets, règles `[data-style=verre]` à la fin de `styles.css`).

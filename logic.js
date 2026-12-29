@@ -1,5 +1,5 @@
 // Calculs purs, sans accès à la page : testés dans tests/logic.test.js.
-import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, CABLES, CARDIO, VARIATIONS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES, METS, CARDIO_MAX } from './program.js';
+import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, CABLES, CARDIO, VARIATIONS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES, METS, CARDIO_MAX, YOGA } from './program.js';
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId.get(id);
@@ -374,6 +374,27 @@ const stretchTime = (s) => (s.sides ? 1.25 : 0.75); // 30 s par côté et le cha
 export const stretchMinutes = (list) =>
   Math.round(list.reduce((t, x) => t + x.times * stretchTime(STRETCHES.find((s) => s.id === x.id)), 0));
 
+// Séance de yoga : les postures prioritaires qui tiennent dans la durée, puis on allonge chacune pour tomber juste.
+export const yogaPose = (id) => YOGA.find((y) => y.id === id);
+export function yogaFor(minutes, pains = []) {
+  const n = (y) => (y.sides ? 2 : 1), picked = [];
+  let left = minutes * 6;
+  for (const y of YOGA.filter((x) => !avoided(x.id, pains)).sort((a, b) => a.rang - b.rang)) {
+    if (y.base * n(y) <= left) { picked.push({ y, units: y.base }); left -= y.base * n(y); }
+  }
+  for (let grew = true; left > 0 && grew;) {
+    grew = false;
+    for (const x of picked) if (x.units < x.y.max && n(x.y) <= left) { x.units++; left -= n(x.y); grew = true; }
+  }
+  return picked.sort((a, b) => YOGA.indexOf(a.y) - YOGA.indexOf(b.y))
+    .flatMap(({ y, units }) => (y.sides ? [1, 2] : [0]).map((side) => ({ id: y.id, side, seconds: units * 10 })));
+}
+// Respiration guidée : 4 s pour inspirer, 6 s pour expirer. size va de 0 (vide) à 1 (plein).
+export function breath(t) {
+  const s = t % 10;
+  return s < 4 ? { in: true, size: s / 4 } : { in: false, size: 1 - (s - 4) / 6 };
+}
+
 // Couvre d'abord chaque muscle travaillé, puis complète. S'il reste du temps, on refait un tour.
 export function stretchesFor(groups, minutes, pains = []) {
   const left = new Set(groups), pool = STRETCHES.filter((s) => s.groups.some((g) => left.has(g)) && !avoided(s.id, pains));
@@ -491,7 +512,7 @@ export const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a
 export const NOTE_MAX = 200;
 export const emptyState = () => ({
   version: 1, profile: null, sessions: [], weights: {}, stretches: [],
-  minutes: 60, place: 'salle', cardio: true, cardioMinutes: null, kcal: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {}, accent: 'jaune', style: 'classique',
+  minutes: 60, place: 'salle', cardio: true, cardioMinutes: null, kcal: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {}, accent: 'jaune', style: 'classique', sound: 'vagues',
   active: null, exportedAt: null,
 });
 
@@ -544,7 +565,7 @@ export function readBackup(data) {
   }
   const stretches = (Array.isArray(data.stretches) ? data.stretches : []).map((s) => {
     if (!s || !date(s.start) || !(s.minutes > 0 && s.minutes <= 120) || typeof s.minutes !== 'number') bad();
-    return { start: new Date(s.start).toISOString(), minutes: s.minutes };
+    return { start: new Date(s.start).toISOString(), minutes: s.minutes, ...(s.kind === 'yoga' && { kind: 'yoga' }) };
   });
   if (data.profile && !validProfile(data.profile)) bad();
   const p = data.profile;
@@ -552,6 +573,7 @@ export function readBackup(data) {
     ...emptyState(), sessions, weights, stretches,
     profile: p ? { kg: p.kg, level: p.level, days: Number(p.days), goal: p.goal ?? 'muscle', target: p.target ?? null, focus: p.focus ?? null, pains: p.pains ?? [] } : null,
     minutes: DURATIONS.includes(data.minutes) ? data.minutes : 60,
+    sound: ['vagues', 'pluie', 'nappe', 'cloche', 'coupe'].includes(data.sound) ? data.sound : 'vagues',
     style: data.style === 'verre' ? 'verre' : 'classique',
     accent: Object.hasOwn(ACCENTS, data.accent) ? data.accent : 'jaune',
     gear: data.gear === 'libre' ? 'libre' : 'mixte',

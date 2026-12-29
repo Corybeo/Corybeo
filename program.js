@@ -264,11 +264,11 @@ export const STRETCHES = [
 // ---------- Douleurs : exercices, mobilité et étirements écartés ----------
 export const PAINS = {
   dos: { name: 'Dos', avoid: ['squat', 'rdl', 'rowing-b', 'hip-thrust-b', 'oiseau-h', 'squat-sumo', 'pullover', 'crunch-m', 'crunch-p', 'crunch-h', 'twist-h',
-    'rdl-b', 'sdt', 'dev-mil', 'rotation-p', 'releve-genoux', 'c-rameur', 'm-superman', 'm-crunch-inv', 'fente-rotation', 'e-torsion', 'e-abdos'] },
+    'rdl-b', 'sdt', 'dev-mil', 'rotation-p', 'releve-genoux', 'c-rameur', 'm-superman', 'm-crunch-inv', 'fente-rotation', 'e-torsion', 'e-abdos', 'y-pince', 'y-pince-assise'] },
   epaules: { name: 'Épaules', avoid: ['dev-couche', 'dev-incline', 'dev-epaules', 'dev-epaules-h', 'elev-lat', 'elev-lat-m', 'ecarte-h', 'pec-deck', 'pullover',
-    'triceps-h', 'triceps-nuque', 'ecarte-p', 'tirage-bras', 'elev-lat-p', 'dev-mil', 'dev-serre', 'tractions', 'tractions-e', 'dips', 'releve-genoux', 'c-jacks', 'm-piquees', 'm-piquees-lentes', 'm-pompes-archer', 'm-anges', 'm-nageur', 'cercles-bras', 'e-pecs', 'e-triceps'] },
+    'triceps-h', 'triceps-nuque', 'ecarte-p', 'tirage-bras', 'elev-lat-p', 'dev-mil', 'dev-serre', 'tractions', 'tractions-e', 'dips', 'releve-genoux', 'c-jacks', 'm-piquees', 'm-piquees-lentes', 'm-pompes-archer', 'm-anges', 'm-nageur', 'cercles-bras', 'e-pecs', 'e-triceps', 'y-chien', 'y-montagne', 'y-guerrier'] },
   genoux: { name: 'Genoux', avoid: ['squat', 'goblet', 'fentes', 'fentes-lat', 'squat-sumo', 'leg-ext', 'm-squat-pause', 'm-squat-cosaque', 'm-fentes', 'm-fentes-lentes',
-    'c-jacks', 'squat-leger', 'fente-rotation', 'e-quadri', 'e-hanche', 'e-dos'] },
+    'c-jacks', 'squat-leger', 'fente-rotation', 'e-quadri', 'e-hanche', 'e-dos', 'y-guerrier', 'y-arbre'] },
 };
 
 // ---------- Zone prioritaire ----------
@@ -281,3 +281,27 @@ export const FOCUS = {
   fessiers: { name: 'Fessiers', groups: ['Ischios et fessiers'] },
   abdos: { name: 'Abdos', groups: ['Abdos'] },
 };
+
+// Séance de yoga pour débutant, dans l'ordre de passage. Durées en dizaines de secondes, une respiration complète chacune.
+// base = durée normale, max = limite, rang = priorité quand la séance est courte. sides = à faire de chaque côté.
+export const YOGA = [
+  { id: 'y-assise', name: 'Assise, respiration', groups: [], base: 5, max: 18, rang: 1, tip: 'Assis jambes croisées, sur un coussin si besoin. Dos long, épaules basses, yeux fermés si tu veux.' },
+  { id: 'chat-vache', name: 'Chat-vache', groups: ['Dos'], base: 5, max: 12, rang: 2, tip: 'À quatre pattes. Creuse le dos en inspirant, arrondis-le en expirant.' },
+  { id: 'e-dos', name: 'Posture de l’enfant', groups: ['Dos', 'Épaules'], base: 5, max: 9, rang: 3, tip: 'Fesses vers les talons, bras loin devant, front au sol.' },
+  { id: 'y-chien', name: 'Chien tête en bas', groups: ['Mollets', 'Ischios et fessiers'], base: 4, max: 6, rang: 4, tip: 'Mains et pieds au sol, bassin vers le haut. Garde les genoux pliés si l’arrière des cuisses tire.' },
+  { id: 'y-montagne', name: 'Montagne, bras levés', groups: ['Épaules'], base: 4, max: 6, rang: 9, tip: 'Debout. Lève les bras en inspirant, redescends-les en expirant.' },
+  { id: 'y-pince', name: 'Pince debout', groups: ['Ischios et fessiers'], base: 4, max: 6, rang: 10, tip: 'Genoux pliés, laisse pendre la tête et les bras. Remonte lentement.' },
+  { id: 'e-hanche', name: 'Fente basse', groups: ['Cuisses'], sides: true, base: 4, max: 7, rang: 6, tip: 'Un genou au sol, l’autre pied devant. Avance doucement le bassin.' },
+  { id: 'y-guerrier', name: 'Guerrier 2', groups: ['Cuisses', 'Épaules'], sides: true, base: 4, max: 5, rang: 8, tip: 'Pieds très écartés, genou avant plié au-dessus de la cheville, bras tendus. Regarde ta main avant.' },
+  { id: 'y-arbre', name: 'Arbre', groups: ['Cuisses'], sides: true, base: 4, max: 5, rang: 13, tip: 'Pied contre le mollet ou la cuisse, jamais contre le genou. Reste près d’un mur pour l’équilibre.' },
+  { id: 'e-abdos', name: 'Sphinx', groups: ['Abdos'], base: 4, max: 7, rang: 7, tip: 'Sur le ventre, avant-bras au sol, poitrine ouverte. Garde les fesses souples.' },
+  { id: 'y-pont', name: 'Pont', groups: ['Ischios et fessiers'], base: 4, max: 6, rang: 5, tip: 'Sur le dos, pieds à plat. Pousse dans les pieds et lève le bassin, nuque relâchée.' },
+  { id: 'e-papillon', name: 'Papillon', groups: ['Adducteurs'], base: 5, max: 9, rang: 12, tip: 'Assis, plantes de pied collées, dos droit. Laisse descendre les genoux sans appuyer.' },
+  { id: 'y-pince-assise', name: 'Pince assise', groups: ['Ischios et fessiers'], base: 5, max: 8, rang: 11, tip: 'Assis, jambes devant, genoux un peu pliés. Penche-toi depuis les hanches, dos long.' },
+  { id: 'e-ischios', name: 'Jambe levée, sur le dos', groups: ['Ischios et fessiers'], sides: true, base: 4, max: 9, rang: 15, tip: 'Une jambe levée, mains derrière la cuisse. Genou à peine fléchi.' },
+  { id: 'e-fessiers', name: 'Jambe croisée, sur le dos', groups: ['Ischios et fessiers', 'Cuisses'], sides: true, base: 5, max: 9, rang: 14, tip: 'Cheville sur le genou opposé, tire la cuisse vers toi.' },
+  { id: 'e-torsion', name: 'Torsion allongée', groups: ['Dos', 'Abdos'], sides: true, base: 5, max: 9, rang: 4, tip: 'Bras en croix, laisse tomber les genoux d’un côté. Garde les deux épaules au sol.' },
+  { id: 'y-genoux', name: 'Genoux sur la poitrine', groups: ['Dos'], base: 4, max: 9, rang: 16, tip: 'Sur le dos, attrape l’arrière des cuisses et ramène les genoux vers toi.' },
+  { id: 'y-repos', name: 'Repos allongé', groups: [], base: 9, max: 36, rang: 0, tip: 'Sur le dos, bras et jambes relâchés. Ne fais plus rien, laisse la respiration revenir.' },
+];
+export const YOGA_MINUTES = [10, 15, 20];

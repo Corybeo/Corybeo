@@ -167,6 +167,18 @@ export const FIGURES = {
   'e-abdos': [{ ...prone, p: [84, 121], t: 55, e: [116, 126], M: [134, 126] }],
   'e-avantbras': [{ ...stand, m: [37, 2], m2: [34, 10] }],
   'e-torsion': [{ face: true, p: [100, 80], t: 0, k: [126, 84], a: [121, 109], k2: [127, 92], a2: [123, 117], m: [-36, 0], m2: [36, 0], f: [7, 2], f2: [7, 2] }, null, { note: 'Vu de dessus, sur le dos', sol: false }],
+
+  // Yoga
+  'y-assise': [{ face: true, p: [100, 114], t: 0, k: [74, 119], a: [106, 125], k2: [126, 119], a2: [94, 125], M: [76, 110], M2: [124, 110], f: [4, 1], f2: [-4, 1] }],
+  'y-chien': [{ p: [88, 76], t: 128, M: [148, 126], a: [60, 121], f: [8, 5] }],
+  'y-montagne': [{ ...stand, m: [14, 34] }, { ...stand, m: [3, -37] }, { dur: 10 }],
+  'y-pince': [{ p: [92, 74], t: 130, a: [100, 125], M: [122, 126] }],
+  'y-guerrier': [{ face: true, p: [100, 90], t: 0, k: [70, 99], a: [70, 125], a2: [144, 124], m: [-36, 0], m2: [36, 0], f: [-9, 2], f2: [6, 3] }],
+  'y-arbre': [{ ...front, a2: [105, 125], k: [72, 82], a: [96, 87], f: [3, 7], M: [99, 50], e: [80, 51], M2: [101, 50], e2: [120, 51] }],
+  'y-pont': [bridge],
+  'y-pince-assise': [{ p: [70, 118], t: 48, a: [121, 122], f: [2, -9], M: [112, 113] }],
+  'y-genoux': [{ p: [96, 121], t: -90, k: [82, 98], a: [106, 103], f: [6, -6], M: [88, 104] }],
+  'y-repos': [{ p: [98, 121], t: -90, a: [150, 124], f: [4, -8], e: [78, 125], M: [96, 125] }],
 };
 const ALIAS = { 'm-squat-pause': 'm-squat', 'squat-leger': 'm-squat', 'm-fentes-lentes': 'm-fentes', 'm-pont-1-pause': 'm-pont-1', 'm-pompes-lentes': 'm-pompes', 'm-piquees-lentes': 'm-piquees', 'm-nageur': 'm-anges' };
 export const figureOf = (id) => FIGURES[ALIAS[id] || id];

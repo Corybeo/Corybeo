@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXERCISES, WORKOUTS, SPLITS, CHAINS, DURATIONS, STRETCH_MINUTES, STRETCHES, FREE, VARIATIONS, MOBILITY, CARDIO, GOALS, PAINS, FOCUS, RECOVERY } from '../program.js';
+import { EXERCISES, WORKOUTS, SPLITS, CHAINS, DURATIONS, STRETCH_MINUTES, STRETCHES, FREE, VARIATIONS, MOBILITY, CARDIO, GOALS, PAINS, FOCUS, RECOVERY, YOGA, YOGA_MINUTES } from '../program.js';
 import * as L from '../logic.js';
+import { SOUNDS } from '../sounds.js';
 import { figureOf, figure, bodyMap } from '../figures.js';
 
 const at = (y, m, d) => new Date(y, m - 1, d, 18).toISOString();
@@ -283,7 +284,7 @@ test('zone prioritaire : plus de séries, sans dépasser le temps', () => {
 });
 
 test('douleurs : rien de déconseillé, séance encore complète', () => {
-  const ids = new Set([...EXERCISES, ...MOBILITY, ...STRETCHES, ...CARDIO].map((e) => e.id));
+  const ids = new Set([...EXERCISES, ...MOBILITY, ...STRETCHES, ...CARDIO, ...YOGA].map((e) => e.id));
   const all = Object.keys(PAINS);
   for (const p of all) assert.ok(PAINS[p].avoid.every((id) => ids.has(id)), p);
   for (const pains of [...all.map((p) => [p]), all]) for (const w of Object.keys(WORKOUTS)) for (const level of [0, 1]) for (const cycle of [1, 2]) {
@@ -401,4 +402,30 @@ test('couleurs : lisibles sur fond sombre et avec du texte foncé', () => {
   assert.equal(L.readBackup({ ...L.emptyState(), accent: 'bleu' }).accent, 'bleu');
   assert.equal(L.readBackup({ ...L.emptyState(), accent: 'x' }).accent, 'jaune');
   assert.deepEqual(['verre', 'x', undefined].map((style) => L.readBackup({ ...L.emptyState(), style }).style), ['verre', 'classique', 'classique']);
+});
+
+test('yoga : durée exacte, douleurs respectées, deux côtés, repos à la fin', () => {
+  const zones = Object.keys(PAINS);
+  for (let mask = 0; mask < 2 ** zones.length; mask++) {
+    const pains = zones.filter((_, i) => mask & (1 << i));
+    for (const minutes of YOGA_MINUTES) {
+      const steps = L.yogaFor(minutes, pains), id = `${minutes} ${pains}`;
+      assert.equal(steps.reduce((t, x) => t + x.seconds, 0), minutes * 60, id);
+      assert.equal(steps.at(-1).id, 'y-repos', id);
+      for (const x of steps) {
+        assert.ok(!L.avoided(x.id, pains) && x.seconds >= 40 && x.seconds <= L.yogaPose(x.id).max * 10, `${id} ${x.id}`);
+        assert.equal(steps.filter((s) => s.id === x.id).length, L.yogaPose(x.id).sides ? 2 : 1, id);
+      }
+    }
+  }
+  for (const y of YOGA) assert.ok(figureOf(y.id) && y.tip, y.id);
+  assert.deepEqual([L.breath(0), L.breath(4), L.breath(17)], [{ in: true, size: 0 }, { in: false, size: 1 }, { in: false, size: 0.5 }]);
+});
+
+test('yoga : son et séances gardés dans la sauvegarde', () => {
+  const read = (o) => L.readBackup({ ...L.emptyState(), ...o });
+  for (const sound of Object.keys(SOUNDS)) assert.equal(read({ sound }).sound, sound);
+  assert.equal(read({ sound: 'x' }).sound, 'vagues');
+  const start = new Date(2026, 5, 1).toISOString();
+  assert.deepEqual(read({ stretches: [{ start, minutes: 12, kind: 'yoga' }, { start, minutes: 10, kind: 'x' }] }).stretches, [{ start, minutes: 12, kind: 'yoga' }, { start, minutes: 10 }]);
 });

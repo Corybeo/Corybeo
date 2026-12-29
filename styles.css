@@ -320,3 +320,11 @@ main, .stick, .current { grid-template-columns: minmax(0, 1fr); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root[data-style=verre] { --float: #1A1C25; } [data-style=verre] dialog { background: #181A22; } }
 [data-style=verre] .current { padding: 10px 14px; gap: 6px; }
 dialog header .link { flex: none; } dialog header h2 { min-width: 0; }
+
+/* Yoga */
+.yoga { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .yoga .figure-ex svg { max-height: 172px; } .yoga.flip .figure-ex svg { transform: scaleX(-1); }
+.breath { display: flex; align-items: center; gap: 14px; } .breath b { display: block; font-size: 26px; line-height: 1.2; } .breath span { color: var(--soft); font-variant-numeric: tabular-nums; }
+.ball { width: 64px; height: 64px; flex: none; border-radius: 50%; background: var(--tint); } .ball i { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--accent); transition: transform .2s linear; }
+.playrow { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; } .playrow button { margin: 0; width: 100%; } .playrow .secondary { font-size: 26px; padding: 0; } .playrow :disabled { opacity: .35; }
+.choice.wrap.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-height: 600px) { .yoga { gap: 6px; } .yoga .figure-ex svg { max-height: 104px; } .yoga > p { order: 1; } .ball { width: 52px; height: 52px; } }
