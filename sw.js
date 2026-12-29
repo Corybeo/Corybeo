@@ -1,6 +1,6 @@
 // Augmente VERSION à chaque modification publiée, sinon les téléphones gardent l'ancienne.
-const VERSION = 'muscu-1';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'program.js', 'charts.js',
+const VERSION = 'muscu-2';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'program.js', 'charts.js', 'figures.js',
   'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

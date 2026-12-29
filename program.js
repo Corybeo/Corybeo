@@ -1,50 +1,204 @@
-// Bibliothèque d'exercices et programme. Tout est modifiable ici.
-// step = plus petit palier de charge (kg). start = charge affichée la toute première fois.
-const ex = (id, name, group, min, max, step, start, tip) => ({ id, name, group, min, max, step, start, tip });
+// Exercices, séances, mobilité et étirements. Tout est modifiable ici.
+
+// ---------- Salle ----------
+// step = palier de charge (kg). ratio = charge de départ d'un débutant, en part du poids du corps.
+// floor = charge minimale possible (barre vide). « Charge par haltère » dans le conseil => each.
+const ex = (id, name, group, min, max, step, ratio, tip, floor = step) =>
+  ({ id, name, group, min, max, step, ratio, floor, tip, mode: 'charge', compound: min === 8, each: tip.startsWith('Charge par haltère') });
+// ---------- Maison ---------- mode « corps » : répétitions ; mode « temps » : secondes.
+const body = (id, name, group, min, max, tip, mode = 'corps') => ({ id, name, group, min, max, tip, mode, home: true });
 
 export const EXERCISES = [
-  ex('presse', 'Presse à cuisses', 'Cuisses', 8, 12, 5, 40, 'Pieds largeur d’épaules. Descends tant que le bas du dos reste collé au dossier.'),
-  ex('goblet', 'Goblet squat', 'Cuisses', 8, 12, 2, 10, 'Haltère contre la poitrine, buste droit, talons au sol.'),
-  ex('squat', 'Squat à la barre', 'Cuisses', 8, 12, 2.5, 20, 'Barre comprise dans la charge. Règle les sécurités du rack avant de commencer.'),
-  ex('leg-ext', 'Leg extension', 'Cuisses', 10, 15, 2.5, 15, 'Genoux alignés avec l’axe de la machine. Redescends lentement.'),
-  ex('leg-curl', 'Leg curl', 'Ischios et fessiers', 10, 15, 2.5, 15, 'Garde les hanches collées à la machine. Redescends lentement.'),
-  ex('rdl', 'Soulevé de terre roumain, haltères', 'Ischios et fessiers', 8, 12, 2, 10, 'Charge par haltère. Recule les hanches, dos plat, genoux à peine fléchis.'),
-  ex('hip-thrust', 'Hip thrust à la machine', 'Ischios et fessiers', 8, 12, 5, 20, 'Monte jusqu’à aligner buste et cuisses, sans cambrer. Serre les fessiers en haut.'),
-  ex('mollets', 'Mollets à la machine', 'Mollets', 10, 15, 5, 20, 'Amplitude complète, une seconde de pause en haut et en bas.'),
-  ex('dev-couche-h', 'Développé couché, haltères', 'Pectoraux', 8, 12, 2, 8, 'Charge par haltère. Omoplates serrées, coudes à environ 45° du buste.'),
-  ex('dev-couche', 'Développé couché, barre', 'Pectoraux', 8, 12, 2.5, 20, 'Barre comprise dans la charge. Demande une parade ou utilise les sécurités.'),
-  ex('chest-press', 'Développé à la machine', 'Pectoraux', 8, 12, 2.5, 15, 'Poignées à hauteur de poitrine, omoplates contre le dossier.'),
-  ex('dev-incline', 'Développé incliné, haltères', 'Pectoraux', 8, 12, 2, 8, 'Charge par haltère. Banc incliné à environ 30°.'),
-  ex('pec-deck', 'Écarté à la machine', 'Pectoraux', 12, 15, 2.5, 15, 'Coudes légèrement fléchis. Ouvre sans forcer sur les épaules.'),
-  ex('tirage-v', 'Tirage vertical', 'Dos', 8, 12, 2.5, 25, 'Tire la barre vers le haut de la poitrine, coudes vers le bas, sans te balancer.'),
-  ex('rowing-p', 'Rowing assis à la poulie', 'Dos', 8, 12, 2.5, 25, 'Buste fixe. Tire vers le nombril et serre les omoplates.'),
-  ex('rowing-m', 'Rowing à la machine', 'Dos', 8, 12, 2.5, 20, 'Poitrine contre l’appui. Ramène les coudes vers l’arrière.'),
-  ex('rowing-h', 'Rowing à un bras, haltère', 'Dos', 8, 12, 2, 10, 'Une main sur le banc, dos plat. Les répétitions comptent pour chaque bras.'),
-  ex('dev-epaules', 'Développé épaules à la machine', 'Épaules', 8, 12, 2.5, 10, 'Dos contre le dossier. Pousse sans hausser les épaules.'),
-  ex('dev-epaules-h', 'Développé épaules, haltères', 'Épaules', 8, 12, 2, 6, 'Charge par haltère. Assis, abdos serrés, sans cambrer.'),
-  ex('elev-lat', 'Élévations latérales, haltères', 'Épaules', 12, 15, 1, 4, 'Charge par haltère. Monte à hauteur d’épaules, sans élan.'),
-  ex('elev-lat-m', 'Élévations latérales à la machine', 'Épaules', 12, 15, 2.5, 10, 'Pousse avec les coudes jusqu’à hauteur d’épaules.'),
-  ex('oiseau', 'Arrière d’épaules à la machine', 'Épaules', 12, 15, 2.5, 10, 'Ouvre les bras vers l’arrière sans bouger le buste.'),
-  ex('curl', 'Curl, haltères', 'Biceps', 10, 15, 1, 6, 'Charge par haltère. Coudes le long du corps, sans balancer le buste.'),
-  ex('curl-marteau', 'Curl marteau, haltères', 'Biceps', 10, 15, 1, 6, 'Charge par haltère. Paumes face à face, coudes fixes.'),
-  ex('curl-poulie', 'Curl à la poulie', 'Biceps', 10, 15, 2.5, 10, 'Coudes fixes, redescends lentement jusqu’à tendre les bras.'),
-  ex('triceps-poulie', 'Extension triceps à la poulie', 'Triceps', 10, 15, 2.5, 10, 'Coudes collés au corps, tends complètement les bras.'),
-  ex('triceps-nuque', 'Extension triceps au-dessus de la tête, poulie', 'Triceps', 10, 15, 2.5, 7.5, 'Dos à la poulie. Coudes vers l’avant, buste stable.'),
-  ex('crunch-m', 'Crunch à la machine', 'Abdos', 10, 15, 2.5, 15, 'Enroule le buste en soufflant. Ne tire pas avec les bras.'),
-  ex('crunch-p', 'Crunch à la poulie', 'Abdos', 10, 15, 2.5, 15, 'À genoux. Enroule la colonne, hanches immobiles.'),
+  ex('presse', 'Presse à cuisses', 'Cuisses', 8, 12, 5, 0.6, 'Pieds largeur d’épaules. Descends tant que le bas du dos reste collé au dossier.'),
+  ex('goblet', 'Goblet squat', 'Cuisses', 8, 12, 2, 0.14, 'Haltère contre la poitrine, buste droit, talons au sol.'),
+  ex('squat', 'Squat à la barre', 'Cuisses', 8, 12, 2.5, 0.3, 'Barre comprise dans la charge. Règle les sécurités du rack avant de commencer.', 20),
+  ex('fentes', 'Fentes arrière, haltères', 'Cuisses', 8, 12, 2, 0.06, 'Charge par haltère. Grand pas en arrière, buste droit. Répétitions pour chaque jambe.'),
+  ex('leg-ext', 'Leg extension', 'Cuisses', 10, 15, 2.5, 0.22, 'Genoux alignés avec l’axe de la machine. Redescends lentement.'),
+  ex('leg-curl', 'Leg curl', 'Ischios et fessiers', 10, 15, 2.5, 0.2, 'Garde les hanches collées à la machine. Redescends lentement.'),
+  ex('rdl', 'Soulevé de terre roumain, haltères', 'Ischios et fessiers', 8, 12, 2, 0.12, 'Charge par haltère. Recule les hanches, dos plat, genoux à peine fléchis.'),
+  ex('hip-thrust', 'Hip thrust à la machine', 'Ischios et fessiers', 8, 12, 5, 0.3, 'Monte jusqu’à aligner buste et cuisses, sans cambrer. Serre les fessiers en haut.'),
+  ex('abducteurs', 'Abducteurs à la machine', 'Ischios et fessiers', 12, 15, 2.5, 0.25, 'Ouvre les genoux sans élan, reviens lentement.'),
+  ex('adducteurs', 'Adducteurs à la machine', 'Adducteurs', 12, 15, 2.5, 0.25, 'Règle une ouverture confortable. Referme sans à-coup.'),
+  ex('mollets', 'Mollets à la machine', 'Mollets', 10, 15, 5, 0.3, 'Amplitude complète, une seconde de pause en haut et en bas.'),
+  ex('dev-couche-h', 'Développé couché, haltères', 'Pectoraux', 8, 12, 2, 0.1, 'Charge par haltère. Omoplates serrées, coudes à environ 45° du buste.'),
+  ex('dev-couche', 'Développé couché, barre', 'Pectoraux', 8, 12, 2.5, 0.3, 'Barre comprise dans la charge. Demande une parade ou utilise les sécurités.', 20),
+  ex('chest-press', 'Développé à la machine', 'Pectoraux', 8, 12, 2.5, 0.2, 'Poignées à hauteur de poitrine, omoplates contre le dossier.'),
+  ex('dev-incline', 'Développé incliné, haltères', 'Pectoraux', 8, 12, 2, 0.09, 'Charge par haltère. Banc incliné à environ 30°.'),
+  ex('pec-deck', 'Écarté à la machine', 'Pectoraux', 12, 15, 2.5, 0.18, 'Coudes légèrement fléchis. Ouvre sans forcer sur les épaules.'),
+  ex('tirage-v', 'Tirage vertical', 'Dos', 8, 12, 2.5, 0.33, 'Tire la barre vers le haut de la poitrine, coudes vers le bas, sans te balancer.'),
+  ex('rowing-p', 'Rowing assis à la poulie', 'Dos', 8, 12, 2.5, 0.33, 'Buste fixe. Tire vers le nombril et serre les omoplates.'),
+  ex('rowing-m', 'Rowing à la machine', 'Dos', 8, 12, 2.5, 0.28, 'Poitrine contre l’appui. Ramène les coudes vers l’arrière.'),
+  ex('rowing-h', 'Rowing à un bras, haltère', 'Dos', 8, 12, 2, 0.13, 'Une main sur le banc, dos plat. Répétitions pour chaque bras.'),
+  ex('dev-epaules', 'Développé épaules à la machine', 'Épaules', 8, 12, 2.5, 0.14, 'Dos contre le dossier. Pousse sans hausser les épaules.'),
+  ex('dev-epaules-h', 'Développé épaules, haltères', 'Épaules', 8, 12, 2, 0.07, 'Charge par haltère. Assis, abdos serrés, sans cambrer.'),
+  ex('elev-lat', 'Élévations latérales, haltères', 'Épaules', 12, 15, 1, 0.045, 'Charge par haltère. Monte à hauteur d’épaules, sans élan.'),
+  ex('elev-lat-m', 'Élévations latérales à la machine', 'Épaules', 12, 15, 2.5, 0.12, 'Pousse avec les coudes jusqu’à hauteur d’épaules.'),
+  ex('oiseau', 'Arrière d’épaules à la machine', 'Épaules', 12, 15, 2.5, 0.12, 'Ouvre les bras vers l’arrière sans bouger le buste.'),
+  ex('curl', 'Curl, haltères', 'Biceps', 10, 15, 1, 0.07, 'Charge par haltère. Coudes le long du corps, sans balancer le buste.'),
+  ex('curl-marteau', 'Curl marteau, haltères', 'Biceps', 10, 15, 1, 0.07, 'Charge par haltère. Paumes face à face, coudes fixes.'),
+  ex('curl-poulie', 'Curl à la poulie', 'Biceps', 10, 15, 2.5, 0.13, 'Coudes fixes, redescends lentement jusqu’à tendre les bras.'),
+  ex('triceps-poulie', 'Extension triceps à la poulie', 'Triceps', 10, 15, 2.5, 0.14, 'Coudes collés au corps, tends complètement les bras.'),
+  ex('triceps-nuque', 'Extension triceps au-dessus de la tête, poulie', 'Triceps', 10, 15, 2.5, 0.1, 'Dos à la poulie. Coudes vers l’avant, buste stable.'),
+  ex('crunch-m', 'Crunch à la machine', 'Abdos', 10, 15, 2.5, 0.2, 'Enroule le buste en soufflant. Ne tire pas avec les bras.'),
+  ex('crunch-p', 'Crunch à la poulie', 'Abdos', 10, 15, 2.5, 0.2, 'À genoux. Enroule la colonne, hanches immobiles.'),
+
+  ex('squat-sumo', 'Squat sumo, haltère', 'Adducteurs', 10, 15, 2, 0.16, 'Pieds très écartés, pointes vers l’extérieur. Un haltère tenu entre les jambes.'),
+  ex('fentes-lat', 'Fentes latérales, haltère', 'Ischios et fessiers', 8, 12, 2, 0.08, 'Haltère contre la poitrine. Grand pas de côté, hanches en arrière. Répétitions par jambe.'),
+  ex('hip-thrust-b', 'Hip thrust à la barre', 'Ischios et fessiers', 8, 12, 2.5, 0.35, 'Barre comprise dans la charge, avec une protection sur les hanches. Haut du dos sur le banc.', 20),
+  ex('leg-curl-h', 'Leg curl allongé, haltère', 'Ischios et fessiers', 10, 15, 1, 0.05, 'Sur le ventre, haltère coincé entre les pieds. Mouvement lent, commence très léger.'),
+  ex('mollets-h', 'Mollets debout, haltères', 'Mollets', 10, 15, 2, 0.12, 'Charge par haltère. Avant des pieds sur une marche stable, amplitude complète.'),
+  ex('ecarte-h', 'Écarté couché, haltères', 'Pectoraux', 12, 15, 1, 0.055, 'Charge par haltère. Coudes légèrement fléchis, descends jusqu’à hauteur d’épaules.'),
+  ex('pullover', 'Pull-over, haltère', 'Dos', 8, 12, 2, 0.13, 'Allongé sur le banc, haltère tenu à deux mains. Descends derrière la tête sans cambrer.'),
+  ex('rowing-b', 'Rowing buste penché, barre', 'Dos', 8, 12, 2.5, 0.3, 'Barre comprise dans la charge. Dos plat, buste incliné, tire vers le nombril.', 20),
+  ex('oiseau-h', 'Oiseau, haltères', 'Épaules', 12, 15, 1, 0.035, 'Charge par haltère. Buste penché, dos plat, ouvre les bras sans élan.'),
+  ex('triceps-h', 'Extension au-dessus de la tête, haltère', 'Triceps', 10, 15, 2, 0.09, 'Un haltère tenu à deux mains. Coudes vers l’avant, sans cambrer.'),
+  ex('triceps-front', 'Extension couchée, haltères', 'Triceps', 10, 15, 1, 0.05, 'Charge par haltère. Sur le banc, coudes fixes, descends vers les tempes.'),
+  ex('crunch-h', 'Crunch lesté, haltère', 'Abdos', 10, 15, 1, 0.05, 'Haltère contre la poitrine. Décolle les omoplates en soufflant.'),
+  ex('twist-h', 'Rotations assises, haltère', 'Abdos', 10, 15, 1, 0.05, 'Buste incliné, dos long. Tourne les épaules. Répétitions par côté.'),
+
+  body('m-squat', 'Squat', 'Cuisses', 12, 20, 'Pieds largeur d’épaules, talons au sol, buste droit.'),
+  body('m-squat-pause', 'Squat lent avec pause', 'Cuisses', 10, 15, 'Descends en 3 secondes, tiens 2 secondes en bas, remonte.'),
+  body('m-squat-cosaque', 'Squat cosaque', 'Cuisses', 6, 12, 'Jambes très écartées, descends sur une jambe, l’autre reste tendue. Répétitions par jambe.'),
+  body('m-fentes', 'Fentes arrière', 'Cuisses', 8, 15, 'Grand pas en arrière, buste droit. Répétitions par jambe.'),
+  body('m-fentes-lentes', 'Fentes arrière lentes', 'Cuisses', 8, 15, 'Descends en 3 secondes, pause d’une seconde en bas. Répétitions par jambe.'),
+  body('m-pont', 'Pont fessier', 'Ischios et fessiers', 12, 20, 'Sur le dos, talons près des fesses. Monte le bassin sans cambrer.'),
+  body('m-pont-1', 'Pont fessier sur une jambe', 'Ischios et fessiers', 8, 15, 'Bassin horizontal du début à la fin. Répétitions par jambe.'),
+  body('m-pont-1-pause', 'Pont sur une jambe avec pause', 'Ischios et fessiers', 8, 15, 'Tiens 3 secondes en haut. Répétitions par jambe.'),
+  body('m-ischios', 'Pont talons éloignés', 'Ischios et fessiers', 10, 15, 'Comme le pont, pieds plus loin des fesses. Tu dois sentir l’arrière des cuisses.'),
+  body('m-ischios-marche', 'Pont avec marche', 'Ischios et fessiers', 6, 12, 'En position de pont, éloigne les pieds à petits pas puis reviens : une répétition.'),
+  body('m-mollets', 'Mollets debout', 'Mollets', 15, 25, 'Monte sur la pointe des pieds, une seconde de pause en haut.'),
+  body('m-mollets-1', 'Mollets sur une jambe', 'Mollets', 10, 20, 'Une main au mur pour l’équilibre. Répétitions par jambe.'),
+  body('m-pompes-g', 'Pompes sur les genoux', 'Pectoraux', 8, 15, 'Corps aligné des genoux aux épaules, coudes à environ 45°.'),
+  body('m-pompes', 'Pompes', 'Pectoraux', 6, 15, 'Corps gainé, poitrine près du sol, coudes à environ 45°.'),
+  body('m-pompes-lentes', 'Pompes lentes', 'Pectoraux', 6, 12, 'Descends en 3 secondes, pause d’une seconde en bas.'),
+  body('m-pompes-archer', 'Pompes archer', 'Pectoraux', 4, 10, 'Mains très écartées, descends vers une main, l’autre bras se tend. Répétitions par côté.'),
+  body('m-epaules-tap', 'Touches d’épaules en planche', 'Épaules', 8, 15, 'En planche bras tendus, touche l’épaule opposée sans bouger le bassin. Répétitions par côté.'),
+  body('m-piquees', 'Pompes piquées', 'Épaules', 6, 12, 'Fesses hautes, corps en V inversé. Descends le haut du crâne vers le sol, avec contrôle.'),
+  body('m-piquees-lentes', 'Pompes piquées lentes', 'Épaules', 6, 12, 'Descends en 3 secondes, avance un peu la tête devant les mains.'),
+  body('m-superman', 'Superman', 'Dos', 10, 15, 'Sur le ventre, décolle bras et jambes, tiens 2 secondes. Regarde le sol.'),
+  body('m-anges', 'Anges au sol', 'Dos', 8, 15, 'Sur le ventre, bras décollés : passe-les des hanches au-dessus de la tête en serrant les omoplates.'),
+  body('m-nageur', 'Nageur avec pause', 'Dos', 8, 12, 'Comme l’ange au sol, avec 2 secondes de pause bras en haut et en bas.'),
+  body('m-triceps-g', 'Pompes serrées sur les genoux', 'Triceps', 8, 15, 'Mains sous les épaules, coudes le long du corps.'),
+  body('m-triceps', 'Pompes serrées', 'Triceps', 6, 15, 'Mains sous les épaules, coudes le long du corps, corps gainé.'),
+  body('m-deadbug', 'Dead bug', 'Abdos', 8, 12, 'Sur le dos, allonge bras et jambe opposés, bas du dos collé au sol. Répétitions par côté.'),
+  body('m-crunch-inv', 'Crunch inversé', 'Abdos', 10, 15, 'Sur le dos, ramène les genoux vers la poitrine en décollant le bassin, sans élan.'),
+  body('m-planche-g', 'Planche sur les genoux', 'Abdos', 20, 45, 'Coudes sous les épaules, corps aligné des genoux à la tête.', 'temps'),
+  body('m-planche', 'Planche', 'Abdos', 20, 60, 'Coudes sous les épaules, fessiers et abdos serrés.', 'temps'),
+  body('m-planche-longue', 'Planche bras avancés', 'Abdos', 15, 40, 'Comme la planche, coudes avancés devant les épaules.', 'temps'),
+  body('m-lateral-g', 'Planche latérale sur les genoux', 'Abdos', 15, 40, 'Coude sous l’épaule, bassin haut. Durée par côté.', 'temps'),
+  body('m-lateral', 'Planche latérale', 'Abdos', 15, 45, 'Coude sous l’épaule, corps aligné. Durée par côté.', 'temps'),
 ];
 
-// Corps entier. L'ordre compte : une séance courte garde les premiers exercices.
-export const WORKOUTS = {
-  A: ['presse', 'dev-couche-h', 'tirage-v', 'leg-curl', 'elev-lat', 'crunch-m', 'curl', 'triceps-poulie'],
-  B: ['rdl', 'dev-epaules', 'rowing-p', 'leg-ext', 'pec-deck', 'mollets', 'curl-marteau', 'crunch-p'],
-  C: ['goblet', 'dev-incline', 'rowing-m', 'hip-thrust', 'elev-lat-m', 'triceps-nuque', 'curl-poulie', 'crunch-m'],
+// À la maison la charge ne change pas : on passe à la variante suivante, plus difficile.
+export const CHAINS = {
+  squat: ['m-squat', 'm-squat-pause', 'm-squat-cosaque'],
+  fentes: ['m-fentes', 'm-fentes-lentes'],
+  pont: ['m-pont', 'm-pont-1', 'm-pont-1-pause'],
+  ischios: ['m-ischios', 'm-ischios-marche'],
+  mollets: ['m-mollets', 'm-mollets-1'],
+  pompes: ['m-pompes-g', 'm-pompes', 'm-pompes-lentes', 'm-pompes-archer'],
+  epaules: ['m-epaules-tap', 'm-piquees', 'm-piquees-lentes'],
+  dos: ['m-superman', 'm-anges', 'm-nageur'],
+  triceps: ['m-triceps-g', 'm-triceps'],
+  abdos: ['m-deadbug', 'm-crunch-inv'],
+  planche: ['m-planche-g', 'm-planche', 'm-planche-longue'],
+  lateral: ['m-lateral-g', 'm-lateral'],
 };
 
-// Nombre de séries de chaque exercice selon le temps disponible (minutes).
-export const DURATIONS = {
-  30: [2, 2, 2, 2],
-  45: [3, 3, 3, 2, 2],
-  60: [3, 3, 3, 3, 3, 3],
-  75: [3, 3, 3, 3, 3, 3, 3, 3],
+// Chaque séance en salle mélange poids libres et machines (moitié de poids libres au moins).
+// L'ordre compte : une séance courte garde les premiers exercices.
+// maison = suites de variantes (CHAINS) qui travaillent les mêmes zones.
+export const WORKOUTS = {
+  A: { name: 'Corps entier A', zone: 'tout',
+    salle: ['goblet', 'dev-couche-h', 'tirage-v', 'leg-curl', 'elev-lat', 'crunch-m', 'curl', 'triceps-poulie'],
+    maison: ['squat', 'pompes', 'dos', 'pont', 'abdos', 'epaules', 'mollets', 'planche'] },
+  B: { name: 'Corps entier B', zone: 'tout',
+    salle: ['rdl', 'dev-epaules-h', 'rowing-p', 'leg-ext', 'ecarte-h', 'mollets-h', 'curl-marteau', 'crunch-p'],
+    maison: ['fentes', 'epaules', 'dos', 'ischios', 'pompes', 'lateral', 'mollets', 'triceps'] },
+  C: { name: 'Corps entier C', zone: 'tout',
+    salle: ['presse', 'dev-incline', 'rowing-h', 'hip-thrust', 'elev-lat-m', 'triceps-front', 'curl-poulie', 'crunch-h'],
+    maison: ['squat', 'pompes', 'dos', 'pont', 'lateral', 'triceps', 'fentes', 'planche'] },
+  H1: { name: 'Haut du corps 1', zone: 'haut',
+    salle: ['dev-couche-h', 'tirage-v', 'dev-epaules-h', 'rowing-p', 'elev-lat', 'curl', 'triceps-poulie', 'oiseau'],
+    maison: ['pompes', 'dos', 'epaules', 'planche', 'triceps', 'abdos'] },
+  B1: { name: 'Bas du corps 1', zone: 'bas',
+    salle: ['goblet', 'rdl', 'leg-ext', 'leg-curl', 'mollets-h', 'crunch-m', 'fentes-lat', 'adducteurs'],
+    maison: ['squat', 'pont', 'fentes', 'mollets', 'abdos', 'ischios', 'lateral'] },
+  H2: { name: 'Haut du corps 2', zone: 'haut',
+    salle: ['dev-incline', 'rowing-m', 'chest-press', 'rowing-h', 'elev-lat-m', 'curl-marteau', 'triceps-front', 'oiseau-h'],
+    maison: ['epaules', 'dos', 'pompes', 'lateral', 'triceps', 'planche'] },
+  B2: { name: 'Bas du corps 2', zone: 'bas',
+    salle: ['presse', 'hip-thrust-b', 'fentes', 'leg-curl', 'mollets-h', 'crunch-p', 'squat-sumo', 'abducteurs'],
+    maison: ['fentes', 'ischios', 'squat', 'mollets', 'planche', 'pont', 'abdos'] },
 };
+
+// Séances selon le nombre de jours par semaine.
+export const SPLITS = {
+  2: { keys: ['A', 'B'], days: 'par exemple lundi et jeudi' },
+  3: { keys: ['A', 'B', 'C'], days: 'par exemple lundi, mercredi et vendredi' },
+  4: { keys: ['H1', 'B1', 'H2', 'B2'], days: 'par exemple lundi, mardi, jeudi et vendredi' },
+};
+
+export const LEVELS = [
+  { name: 'Débutant', hint: 'moins de 6 mois', factor: 1 },
+  { name: 'Intermédiaire', hint: '6 mois à 3 ans', factor: 1.35 },
+  { name: 'Avancé', hint: 'plus de 3 ans', factor: 1.7 },
+];
+// À partir du niveau intermédiaire, ces exercices passent à la barre.
+export const BARBELL = { goblet: 'squat', 'dev-couche-h': 'dev-couche' };
+
+// Équivalent en poids libres de chaque machine ou poulie. Sert aussi à reconnaître les machines.
+export const FREE = {
+  presse: 'goblet', 'leg-ext': 'fentes', 'leg-curl': 'leg-curl-h', 'hip-thrust': 'hip-thrust-b',
+  abducteurs: 'fentes-lat', adducteurs: 'squat-sumo', mollets: 'mollets-h', 'chest-press': 'dev-couche-h',
+  'pec-deck': 'ecarte-h', 'tirage-v': 'pullover', 'rowing-p': 'rowing-h', 'rowing-m': 'rowing-b',
+  'dev-epaules': 'dev-epaules-h', 'elev-lat-m': 'elev-lat', oiseau: 'oiseau-h', 'curl-poulie': 'curl',
+  'triceps-poulie': 'triceps-h', 'triceps-nuque': 'triceps-front', 'crunch-m': 'crunch-h', 'crunch-p': 'twist-h',
+};
+
+// ---------- Évolution : un cycle = 3 phases de 4 semaines ----------
+// Moins de répétitions d'une phase à l'autre, donc des charges plus lourdes.
+export const PHASE_WEEKS = 4;
+export const PHASES = [
+  { name: 'Bases', goal: 'apprendre les gestes, séries longues', compound: [10, 15], other: [12, 15], extraSet: false },
+  { name: 'Volume', goal: 'plus de séries pour prendre du muscle', compound: [8, 12], other: [10, 15], extraSet: true },
+  { name: 'Force', goal: 'moins de répétitions, plus lourd', compound: [6, 10], other: [10, 12], extraSet: true },
+];
+// Un cycle sur deux, ces exercices changent pour continuer à progresser.
+export const VARIATIONS = {
+  presse: 'squat', goblet: 'fentes', fentes: 'goblet', 'leg-ext': 'fentes', 'dev-couche-h': 'dev-incline', 'dev-couche': 'dev-incline', 'dev-incline': 'dev-couche',
+  'rowing-p': 'rowing-b', 'rowing-m': 'rowing-b', 'rowing-h': 'rowing-m', 'dev-epaules': 'dev-epaules-h', 'hip-thrust': 'hip-thrust-b',
+  curl: 'curl-poulie', 'curl-poulie': 'curl', 'triceps-poulie': 'triceps-h', 'triceps-front': 'triceps-nuque',
+  'crunch-m': 'crunch-p', 'crunch-p': 'crunch-m', 'pec-deck': 'ecarte-h', 'ecarte-h': 'pec-deck', oiseau: 'oiseau-h',
+};
+
+export const DURATIONS = [45, 60, 90];
+export const STRETCH_MINUTES = { 45: 5, 60: 7, 90: 10 };
+
+// ---------- Mobilité (avant) : mouvements dynamiques, environ 45 s chacun ----------
+export const MOBILITY = [
+  { id: 'chat-vache', name: 'Dos rond, dos creux', zone: 'tout', dose: '8 répétitions', tip: 'À quatre pattes, bouge lentement au rythme de ta respiration.' },
+  { id: 'cercles-bras', name: 'Grands cercles de bras', zone: 'haut', dose: '10 dans chaque sens', tip: 'Amplitude progressive, sans hausser les épaules.' },
+  { id: 'balance-jambe', name: 'Balancés de jambe', zone: 'bas', dose: '10 par jambe', tip: 'Une main en appui, d’avant en arrière, buste droit.' },
+  { id: 'rotation-buste', name: 'Rotations du buste à quatre pattes', zone: 'haut', dose: '6 par côté', tip: 'Une main derrière la tête, ouvre le coude vers le plafond.' },
+  { id: 'fente-rotation', name: 'Fente avec rotation', zone: 'bas', dose: '5 par côté', tip: 'En grande fente, tourne le buste vers la jambe avant.' },
+  { id: 'pompe-omoplates', name: 'Pompes d’omoplates', zone: 'haut', dose: '10 répétitions', tip: 'Bras tendus en planche ou au mur, rapproche puis écarte les omoplates.' },
+  { id: 'squat-leger', name: 'Squats sans charge', zone: 'bas', dose: '10 répétitions', tip: 'Descends un peu plus bas à chaque répétition.' },
+];
+
+// ---------- Étirements (après ou seuls) : 30 s par côté, sur un tapis ----------
+export const STRETCHES = [
+  { id: 'e-quadri', name: 'Avant de la cuisse', groups: ['Cuisses'], sides: true, tip: 'Allongé sur le côté, ramène le talon vers la fesse, genoux proches.' },
+  { id: 'e-pecs', name: 'Poitrine au sol', groups: ['Pectoraux', 'Épaules', 'Biceps'], sides: true, tip: 'Sur le ventre, un bras tendu sur le côté. Roule doucement vers ce bras.' },
+  { id: 'e-dos', name: 'Posture de l’enfant', groups: ['Dos', 'Épaules'], sides: false, tip: 'Fesses vers les talons, bras loin devant, front au sol.' },
+  { id: 'e-ischios', name: 'Arrière de la cuisse', groups: ['Ischios et fessiers'], sides: true, tip: 'Sur le dos, une jambe levée, mains derrière la cuisse. Genou à peine fléchi.' },
+  { id: 'e-fessiers', name: 'Fessiers, jambe croisée', groups: ['Ischios et fessiers', 'Cuisses'], sides: true, tip: 'Sur le dos, cheville sur le genou opposé, tire la cuisse vers toi.' },
+  { id: 'e-triceps', name: 'Triceps derrière la tête', groups: ['Triceps', 'Dos'], sides: true, tip: 'Main entre les omoplates, l’autre main guide le coude.' },
+  { id: 'e-mollets', name: 'Mollets en V inversé', groups: ['Mollets'], sides: true, tip: 'Mains au sol, fesses hautes, pousse un talon vers le sol.' },
+  { id: 'e-epaule', name: 'Bras croisé devant', groups: ['Épaules'], sides: true, tip: 'Ramène le bras tendu contre la poitrine, épaule basse.' },
+  { id: 'e-hanche', name: 'Avant de la hanche', groups: ['Cuisses', 'Abdos'], sides: true, tip: 'Un genou au sol, serre la fesse et avance le bassin sans cambrer.' },
+  { id: 'e-papillon', name: 'Papillon', groups: ['Adducteurs', 'Cuisses'], sides: false, tip: 'Assis, plantes de pieds jointes, dos long, laisse descendre les genoux.' },
+  { id: 'e-abdos', name: 'Sphinx', groups: ['Abdos'], sides: false, tip: 'Sur le ventre, en appui sur les avant-bras, épaules basses. Arrête si le bas du dos pince.' },
+  { id: 'e-avantbras', name: 'Avant-bras et biceps', groups: ['Biceps'], sides: true, tip: 'Bras tendu devant toi, paume vers le haut, tire les doigts vers le bas.' },
+  { id: 'e-torsion', name: 'Torsion allongée', groups: ['Dos'], sides: true, tip: 'Sur le dos, genoux d’un côté, épaules au sol, regard de l’autre côté.' },
+];
