@@ -12,7 +12,7 @@ Appli web de suivi de musculation, pensée pour l'iPhone. Elle s'installe sur l'
 
 ## Progression
 
-Un cycle compte 3 phases de 4 semaines, avancées en séances faites : Bases (séries longues), Volume (plus de séries, repos plus courts), Force (plus lourd). Un cycle sur deux, une partie des exercices change.
+Un cycle compte 3 phases de 4 semaines puis une semaine légère, avancées en séances faites : Bases (séries longues), Volume (plus de séries, repos plus courts), Force (plus lourd). Un cycle sur deux, une partie des exercices change.
 
 | Dernière séance sur l'exercice | Suggestion |
 |---|---|
@@ -22,9 +22,20 @@ Un cycle compte 3 phases de 4 semaines, avancées en séances faites : Bases (s�
 | Plus de la moitié des séries sous le minimum | Environ 10 % de moins |
 | Changement de phase | Charge recalculée pour la nouvelle fourchette de répétitions |
 | Plus de 21 jours sans l'exercice | Environ 10 % de moins |
+| Quatre séances sans progrès | Autre variante pendant environ 3 semaines, ou 10 % de moins si l'exercice est imposé |
 | Autres cas | Même charge, une répétition de plus |
 
 Deux séances dures de suite : la suivante passe à 2 séries par exercice. À la maison, une variante maîtrisée laisse place à une plus difficile.
+
+Pendant la séance, la charge des séries suivantes se corrige d'après les répétitions faites et, si elle est encore estimée, d'après la réponse « Trop facile / Bien / Trop dur ».
+
+## Construction d'une séance
+
+- Les 4 premiers exercices sont fixes. Les suivants tournent : le muscle travaillé il y a le plus longtemps passe d'abord.
+- Une zone prioritaire (réglage) reçoit plus de séries, dans le même temps.
+- Les douleurs déclarées (dos, épaules, genoux) écartent les exercices listés dans `PAINS`. Cette liste est un choix prudent, pas un avis médical.
+- Option : enchaîner par deux les petits exercices de muscles différents.
+- Séries d'échauffement calculées avant les grands exercices.
 
 ## Lancer et tester
 

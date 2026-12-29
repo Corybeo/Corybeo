@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXERCISES, WORKOUTS, SPLITS, CHAINS, DURATIONS, STRETCH_MINUTES, STRETCHES, FREE, VARIATIONS, MOBILITY, GOALS } from '../program.js';
+import { EXERCISES, WORKOUTS, SPLITS, CHAINS, DURATIONS, STRETCH_MINUTES, STRETCHES, FREE, VARIATIONS, MOBILITY, GOALS, PAINS, FOCUS, RECOVERY } from '../program.js';
 import * as L from '../logic.js';
 import { figureOf, figure } from '../figures.js';
 
@@ -53,12 +53,13 @@ test('chaque exercice, mobilité et étirement a son illustration', () => {
   }
 });
 
-test('cycle : 3 phases de 4 semaines, selon les séances faites', () => {
+test('cycle : 3 phases de 4 semaines et une semaine légère, selon les séances faites', () => {
   const n = (k, days) => L.cycleOf(Array.from({ length: k }, () => ({ days })));
   assert.deepEqual(n(0, 3), { cycle: 1, phase: 0, week: 1 });
   assert.deepEqual(n(12, 3), { cycle: 1, phase: 1, week: 1 });
   assert.deepEqual(n(12, 4), { cycle: 1, phase: 0, week: 4 });
-  assert.deepEqual(n(36, 3), { cycle: 2, phase: 0, week: 1 });
+  assert.deepEqual(n(36, 3), { cycle: 1, phase: RECOVERY, week: 1 });
+  assert.deepEqual(n(39, 3), { cycle: 2, phase: 0, week: 1 });
 });
 
 test('changement de phase : charge ajustée', () => {
@@ -223,7 +224,7 @@ test('sauvegarde : aller-retour et rejet', () => {
   const back = L.readBackup(JSON.parse(JSON.stringify(st)));
   assert.deepEqual(back.sessions[0].entries, st.sessions[0].entries);
   assert.deepEqual(back.weights, st.weights);
-  assert.deepEqual([back.profile, back.stretches], [{ ...me, goal: 'muscle', target: null }, st.stretches]);
+  assert.deepEqual([back.profile, back.stretches], [{ ...me, goal: 'muscle', target: null, focus: null, pains: [] }, st.stretches]);
   assert.deepEqual([back.sessions[1].place, back.sessions[1].feel], ['maison', 'dur']);
   assert.equal(L.profileOf({ ...back, weights: { '2026-06-01': 70, '2026-06-09': 72 } }).kg, 72);
   const broken = (f) => { const c = structuredClone(st); f(c); return () => L.readBackup(c); };
@@ -232,4 +233,98 @@ test('sauvegarde : aller-retour et rejet', () => {
   assert.throws(broken((c) => { c.sessions[0].entries[0].sets[0].w = '40'; }));
   assert.throws(broken((c) => { c.profile.level = 9; }));
   assert.throws(broken((c) => { c.weights['2026-02-31'] = 70; }));
+});
+
+// Simule des séances réussies et renvoie l'historique.
+function simulate(count, o = {}) {
+  const sessions = [], profile = { ...me, ...o.profile };
+  for (let i = 0; i < count; i++) {
+    const when = new Date(2026, 0, 5 + Math.floor(i / profile.days) * 7 + (i % profile.days) * 2, 18), c = L.cycleOf(sessions);
+    const workout = L.nextWorkout(sessions, profile.days);
+    const { items } = L.buildPlan({ workout, place: 'salle', minutes: 45, stretch: 5, ...o, profile: { ...profile, ...c }, sessions, now: when });
+    sessions.push({ id: String(i), start: when.toISOString(), end: when.toISOString(), workout, days: profile.days, phase: c.phase, feel: 'bien',
+      entries: items.map((x) => ({ ex: x.ex, sets: Array.from({ length: x.sets }, () => ({ w: x.advice.weight, r: x.advice.reps + 1 })) })) });
+  }
+  return sessions;
+}
+const setsBy = (sessions) => sessions.flatMap((s) => s.entries).reduce((m, e) => { const g = L.exercise(e.ex).group; m[g] = (m[g] || 0) + e.sets.length; return m; }, {});
+
+test('45 min : les petits muscles tournent', () => {
+  for (const days of [2, 3, 4]) {
+    const by = setsBy(simulate(days * 4, { profile: { days } }));
+    for (const g of ['Biceps', 'Triceps', 'Abdos', 'Mollets', 'Épaules']) assert.ok(by[g] >= 2, `${days} ${g} ${JSON.stringify(by)}`);
+  }
+});
+
+test('enchaînements : muscles différents et plus de séries dans le même temps', () => {
+  const total = (o) => Object.values(setsBy(simulate(12, o))).reduce((a, b) => a + b, 0);
+  assert.ok(total({ superset: true }) > total({}));
+  for (const w of Object.keys(WORKOUTS)) for (const place of ['salle', 'maison']) {
+    const { items } = plan({ workout: w, place, minutes: 60, superset: true });
+    assert.ok(L.estimateMinutes(items, 0, me) <= 60);
+    const pairs = Object.values(Object.groupBy(items.filter((x) => x.pair), (x) => x.pair));
+    assert.ok(pairs.every((p) => p.length === 2 && L.exercise(p[0].ex).group !== L.exercise(p[1].ex).group));
+  }
+});
+
+test('zone prioritaire : plus de séries, sans dépasser le temps', () => {
+  for (const [focus, f] of Object.entries(FOCUS)) for (const days of [2, 3, 4]) {
+    const n = (o) => { const by = setsBy(simulate(days * 4, { profile: { days, ...o } })); return f.groups.reduce((t, g) => t + (by[g] || 0), 0); };
+    assert.ok(n({ focus }) > n({}), `${focus} ${days}`);
+    // Phases Volume et Force, sur une semaine.
+    for (const phase of [1, 2]) {
+      const week = (o) => SPLITS[days].keys.reduce((t, workout) => t + plan({ workout, minutes: 45, stretch: 5, profile: { ...me, phase, ...o } }).items
+        .filter((x) => f.groups.includes(L.exercise(x.ex).group)).reduce((k, x) => k + x.sets, 0), 0);
+      assert.ok(week({ focus }) > week({}), `${focus} ${days} phase ${phase} : ${week({})} -> ${week({ focus })}`);
+    }
+  }
+  const { items } = plan({ minutes: 45, stretch: 5, profile: { ...me, focus: 'bras' } });
+  assert.ok(L.estimateMinutes(items, 5, me) <= 45 && items.length >= 4);
+});
+
+test('douleurs : rien de déconseillé, séance encore complète', () => {
+  const ids = new Set([...EXERCISES, ...MOBILITY, ...STRETCHES].map((e) => e.id));
+  const all = Object.keys(PAINS);
+  for (const p of all) assert.ok(PAINS[p].avoid.every((id) => ids.has(id)), p);
+  for (const pains of [...all.map((p) => [p]), all]) for (const w of Object.keys(WORKOUTS)) for (const level of [0, 1]) for (const cycle of [1, 2]) {
+    for (const gear of ['mixte', 'libre']) for (const place of ['salle', 'maison']) {
+      const { items } = plan({ workout: w, place, gear, minutes: 60, profile: { ...me, level, cycle, pains }, swaps: { goblet: 'squat' } });
+      assert.ok(items.length >= 4 && items.every((x) => !L.avoided(x.ex, pains)), `${pains} ${w} ${place} ${gear} ${items.map((x) => x.ex)}`);
+      assert.equal(new Set(items.map((x) => x.ex)).size, items.length);
+    }
+    assert.ok(L.mobilityFor(WORKOUTS[w].zone, pains).length >= 2);
+  }
+  assert.ok(L.stretchesFor(L.ALL_GROUPS, 20, all).every((x) => !L.avoided(x.id, all)));
+});
+
+test('stagnation : autre variante, ou charge réduite si le choix est imposé', () => {
+  const flat = [1, 4, 7, 10].map((d) => ({ ...sess(at(2026, 6, d), 'A', 'goblet', [16, 9], [16, 9]), feel: 'bien' }));
+  assert.equal(L.suggest(flat, 'goblet', me, now).kind, 'stall');
+  assert.equal(L.suggest(flat.slice(1), 'goblet', me, now).kind, 'same');
+  const [first] = L.resolveSlots('A', me, 'mixte', {}, flat, now);
+  assert.ok(first.from === 'goblet' && L.exercise(first.ex).group === 'Cuisses');
+  assert.equal(L.resolveSlots('A', me, 'mixte', { goblet: 'goblet' }, flat, now)[0].ex, 'goblet');
+});
+
+test('semaine légère : moins lourd, 2 séries, et sans effet sur la suite', () => {
+  const s = [{ ...one('goblet', 'bien', [20, 9], [20, 9]), phase: 2 }];
+  assert.deepEqual(L.suggest(s, 'goblet', { ...me, phase: RECOVERY }, now), { kind: 'deload', weight: 16, reps: 10 });
+  assert.ok(plan({ minutes: 90, sessions: s, profile: { ...me, phase: RECOVERY } }).items.every((x) => x.sets === 2));
+  const after = [...s, { ...sess(at(2026, 6, 11), 'A', 'goblet', [16, 10], [16, 10]), phase: RECOVERY }];
+  assert.deepEqual(L.suggest(after, 'goblet', { ...me, phase: 2 }, now), L.suggest(s, 'goblet', { ...me, phase: 2 }, now));
+});
+
+test('échauffement et correction pendant la séance', () => {
+  const p = L.inPhase('presse', 1), b = L.inPhase('dev-couche', 1);
+  assert.deepEqual(L.warmupSets(p, 80, true), [{ w: 40, r: 8 }, { w: 60, r: 4 }]);
+  assert.deepEqual(L.warmupSets(p, 80, false), [{ w: 45, r: 6 }]);
+  assert.deepEqual(L.warmupSets(b, 20, true), []); // déjà à la barre vide
+  assert.deepEqual(L.warmupSets(L.exercise('curl'), 10, true), []);
+  assert.equal(L.correct(p, { w: 80, r: 10 }), null);
+  assert.ok(L.correct(p, { w: 80, r: 16 }) > 80 && L.correct(p, { w: 80, r: 16 }) <= 96);
+  assert.ok(L.correct(p, { w: 80, r: 4 }) < 80 && L.correct(p, { w: 80, r: 4 }) >= 55);
+  assert.equal(L.correct(p, { w: 80, r: 10 }, 'facile'), 85);
+  assert.ok(L.correct(p, { w: 80, r: 10 }, 'dur') < 80);
+  assert.equal(L.correct(b, { w: 20, r: 3 }, 'dur'), null); // pas moins que la barre
+  assert.equal(L.suggest([one('presse', 'bien', [80, 5], [70, 9], [70, 9])], 'presse', me, now).weight, 70); // on repart de la charge corrigée
 });

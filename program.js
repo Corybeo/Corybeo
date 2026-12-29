@@ -156,15 +156,16 @@ export const FREE = {
   'triceps-poulie': 'triceps-h', 'triceps-nuque': 'triceps-front', 'crunch-m': 'crunch-h', 'crunch-p': 'twist-h',
 };
 
-// ---------- Évolution : un cycle = 3 phases de 4 semaines ----------
+// ---------- Évolution : un cycle = 3 phases de 4 semaines, puis 1 semaine légère ----------
 // time = minutes par série, repos compris [grands exercices, autres, maison].
 // La phase Volume raccourcit les repos : plus de séries tiennent dans le même temps.
-export const PHASE_WEEKS = 4;
 export const PHASES = [
-  { name: 'Bases', goal: 'apprendre les gestes, séries longues', rest: 'environ 2 min de repos', time: [2.5, 2, 2], extraSet: false },
-  { name: 'Volume', goal: 'plus de séries, repos plus courts', rest: 'environ 1 min 15 de repos', time: [1.9, 1.6, 1.6], extraSet: true },
-  { name: 'Force', goal: 'moins de répétitions, plus lourd', rest: 'environ 2 min de repos', time: [2.5, 2, 2], extraSet: true },
+  { name: 'Bases', weeks: 4, goal: 'apprendre les gestes, séries longues', rest: 'environ 2 min de repos', time: [2.5, 2, 2], extraSet: false },
+  { name: 'Volume', weeks: 4, goal: 'plus de séries, repos plus courts', rest: 'environ 1 min 15 de repos', time: [1.9, 1.6, 1.6], extraSet: true },
+  { name: 'Force', weeks: 4, goal: 'moins de répétitions, plus lourd', rest: 'environ 2 min de repos', time: [2.5, 2, 2], extraSet: true },
+  { name: 'Récupération', weeks: 1, goal: 'charges et séries réduites pour récupérer', rest: 'environ 2 min de repos', time: [2.5, 2, 2], extraSet: false },
 ];
+export const RECOVERY = 3; // indice de la semaine légère
 
 // ---------- Objectifs ----------
 // reps = répétitions par phase, [grands exercices, autres]. cardio = minutes en fin de séance.
@@ -220,3 +221,24 @@ export const STRETCHES = [
   { id: 'e-avantbras', name: 'Avant-bras et biceps', groups: ['Biceps'], sides: true, tip: 'Bras tendu devant toi, paume vers le haut, tire les doigts vers le bas.' },
   { id: 'e-torsion', name: 'Torsion allongée', groups: ['Dos'], sides: true, tip: 'Sur le dos, genoux d’un côté, épaules au sol, regard de l’autre côté.' },
 ];
+
+// ---------- Douleurs : exercices, mobilité et étirements écartés ----------
+export const PAINS = {
+  dos: { name: 'Dos', avoid: ['squat', 'rdl', 'rowing-b', 'hip-thrust-b', 'oiseau-h', 'squat-sumo', 'pullover', 'crunch-m', 'crunch-p', 'crunch-h', 'twist-h',
+    'm-superman', 'm-crunch-inv', 'fente-rotation', 'e-torsion', 'e-abdos'] },
+  epaules: { name: 'Épaules', avoid: ['dev-couche', 'dev-incline', 'dev-epaules', 'dev-epaules-h', 'elev-lat', 'elev-lat-m', 'ecarte-h', 'pec-deck', 'pullover',
+    'triceps-h', 'triceps-nuque', 'm-piquees', 'm-piquees-lentes', 'm-pompes-archer', 'm-anges', 'm-nageur', 'cercles-bras', 'e-pecs', 'e-triceps'] },
+  genoux: { name: 'Genoux', avoid: ['squat', 'goblet', 'fentes', 'fentes-lat', 'squat-sumo', 'leg-ext', 'm-squat-pause', 'm-squat-cosaque', 'm-fentes', 'm-fentes-lentes',
+    'squat-leger', 'fente-rotation', 'e-quadri', 'e-hanche', 'e-dos'] },
+};
+
+// ---------- Zone prioritaire ----------
+export const FOCUS = {
+  pecs: { name: 'Pectoraux', groups: ['Pectoraux'] },
+  dos: { name: 'Dos', groups: ['Dos'] },
+  epaules: { name: 'Épaules', groups: ['Épaules'] },
+  bras: { name: 'Bras', groups: ['Biceps', 'Triceps'] },
+  cuisses: { name: 'Cuisses', groups: ['Cuisses'] },
+  fessiers: { name: 'Fessiers', groups: ['Ischios et fessiers'] },
+  abdos: { name: 'Abdos', groups: ['Abdos'] },
+};

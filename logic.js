@@ -1,23 +1,26 @@
 // Calculs purs, sans accès à la page : testés dans tests/logic.test.js.
-import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, VARIATIONS, PHASES, PHASE_WEEKS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES } from './program.js';
+import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, VARIATIONS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES } from './program.js';
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId.get(id);
+export const avoided = (id, pains = []) => pains.some((p) => PAINS[p].avoid.includes(id));
 export const gearOf = (e) => (e.home ? 'corps' : FREE[e.id] ? 'machine' : 'libre');
 
 // Le même exercice avec la fourchette de répétitions de la phase. À la maison, c'est la variante qui évolue.
 export function inPhase(id, phase = 1, goal = 'muscle') {
   const e = exercise(id);
   if (e.home) return e;
-  const [min, max] = GOALS[goal].reps[phase][e.compound ? 0 : 1];
+  const [min, max] = (GOALS[goal].reps[phase] || GOALS[goal].reps[0])[e.compound ? 0 : 1];
   return { ...e, min, max };
 }
 
 // Avancement mesuré en séances faites, pas en dates : une semaine manquée ne fait pas sauter de phase.
 export function cycleOf(sessions) {
   const weeks = Math.floor(sessions.reduce((t, s) => t + 1 / (s.days || 3), 0) + 1e-6);
-  const inCycle = weeks % (PHASE_WEEKS * PHASES.length);
-  return { cycle: Math.floor(weeks / (PHASE_WEEKS * PHASES.length)) + 1, phase: Math.floor(inCycle / PHASE_WEEKS), week: (inCycle % PHASE_WEEKS) + 1 };
+  const length = PHASES.reduce((t, p) => t + p.weeks, 0);
+  let week = weeks % length, phase = 0;
+  while (week >= PHASES[phase].weeks) week -= PHASES[phase++].weeks;
+  return { cycle: Math.floor(weeks / length) + 1, phase, week: week + 1 };
 }
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -97,15 +100,33 @@ export function startWeight(e, profile) {
 const atMax = (h, e) => h.sets.length >= 2 && h.sets.every((s) => s.r >= e.max);
 const tooHard = (h, e) => h.sets.length >= 2 && h.sets.filter((s) => s.r < e.min).length > h.sets.length / 2;
 
+// Charge de travail : celle de la plupart des séries, la plus récente en cas d'égalité.
+function workingWeight(sets) {
+  const count = (w) => sets.filter((s) => s.w === w).length;
+  return sets.reduce((best, s) => (count(s.w) >= count(best) ? s.w : best), sets[0].w);
+}
+
+// Quatre séances de suite sans bouger, ni en charge ni en répétitions.
+function stalled(past) {
+  const last = past.slice(-4);
+  if (last.length < 4 || new Set(last.map((h) => workingWeight(h.sets))).size > 1) return false;
+  const avg = last.map((h) => h.sets.reduce((t, s) => t + s.r, 0) / h.sets.length);
+  return Math.max(...avg) - Math.min(...avg) < 1;
+}
+const training = (history) => history.filter((h) => h.phase !== RECOVERY); // la semaine légère ne compte pas
+
 // Double progression : on gagne des répétitions, puis on augmente la charge. Le ressenti module la vitesse.
 export function suggest(sessions, ex, profile, now = new Date()) {
   const e = inPhase(ex, profile.phase, profile.goal);
-  const past = historyOf(sessions, ex);
+  const all = historyOf(sessions, ex), past = training(all);
   const last = past.at(-1);
   const loaded = e.mode === 'charge';
   if (!last) return { kind: 'first', weight: loaded ? startWeight(e, profile) : 0, reps: e.min };
 
-  const top = Math.max(...last.sets.map((s) => s.w));
+  const top = workingWeight(last.sets);
+  if (profile.phase === RECOVERY) {
+    return { kind: 'deload', weight: loaded ? round(Math.min(top, Math.max(e.floor, Math.floor((top * 0.8) / e.step) * e.step))) : 0, reps: e.min };
+  }
   const heavy = (h) => ({ ...h, sets: h.sets.filter((s) => s.w === top) });
   const work = heavy(last);
   const uniform = work.sets.length === last.sets.length;
@@ -113,9 +134,10 @@ export function suggest(sessions, ex, profile, now = new Date()) {
   const gain = e.mode === 'temps' ? 5 : 1;
   const same = (reps) => ({ kind: 'same', weight: top, reps });
 
-  if (daysBetween(last.start, now) > 21) return { kind: 'back', weight: loaded ? lower(top, e) : 0, reps: e.min };
+  if (daysBetween(all.at(-1).start, now) > 21) return { kind: 'back', weight: loaded ? lower(top, e) : 0, reps: e.min };
   if (!loaded) {
     // Dernière variante maîtrisée : les répétitions continuent de monter.
+    if (stalled(past) && least < e.max) return { kind: 'stall', weight: 0, reps: e.min };
     const step = last.feel === 'dur' ? 0 : last.feel === 'facile' ? 3 * gain : gain;
     return { kind: 'same', weight: 0, reps: Math.max(e.min, least >= e.max ? least + step : Math.min(e.max, least + step)) };
   }
@@ -140,18 +162,21 @@ export function suggest(sessions, ex, profile, now = new Date()) {
   if (last.feel === 'facile' && uniform && work.sets.length >= 2 && least >= e.min && e.step <= top * 0.15) {
     return { kind: 'easy', weight: round(top + e.step), reps: e.min };
   }
+  if (stalled(past)) return { kind: 'stall', weight: lower(top, e), reps: e.min };
   return same(Math.max(e.min, Math.min(e.max, least + (last.feel === 'dur' ? 0 : 1))));
 }
 
 // Variante à faire à la maison, d'après la dernière fois où une variante de la suite a été faite.
 export function suggestHome(sessions, chain, profile, now = new Date()) {
-  const list = CHAINS[chain];
+  const list = CHAINS[chain].filter((id) => !avoided(id, profile.pains));
+  if (!list.length) return null;
   const last = chrono(sessions).flatMap((s) => s.entries.filter((e) => list.includes(e.ex)).map((e) => e.ex)).at(-1);
   if (!last) {
     const ex = list[Math.min(profile.level, list.length - 1)];
     return { ex, advice: suggest(sessions, ex, profile, now) };
   }
-  const past = historyOf(sessions, last), h = past.at(-1), e = exercise(last), i = list.indexOf(last);
+  const past = training(historyOf(sessions, last)), h = past.at(-1), e = exercise(last), i = list.indexOf(last);
+  if (!h || profile.phase === RECOVERY) return { ex: last, advice: suggest(sessions, last, profile, now) };
   const recent = daysBetween(h.start, now) <= 21;
   if (recent && atMax(h, e) && i < list.length - 1) {
     if (h.feel === 'dur' && !(past.at(-2) && atMax(past.at(-2), e))) return { ex: last, advice: { kind: 'hold', weight: 0, reps: e.max } };
@@ -162,7 +187,8 @@ export function suggestHome(sessions, chain, profile, now = new Date()) {
 }
 
 // ---------- Construction d'une séance ----------
-const setup = (e) => (e.home ? 0.5 : 1.5); // installation, en minutes
+const setup = (e) => (e.home ? 0.5 : e.compound ? 2 : 1.5); // installation et séries légères, en minutes
+const PAIRED = 0.7; // deux exercices enchaînés : le repos de l'un sert à l'autre
 const perSet = (e, { phase = 1, goal = 'muscle' } = {}) => {
   const [big, small, home] = PHASES[phase].time;
   return e.home ? home : e.compound ? big + (GOALS[goal].extraRest || 0) : small;
@@ -170,75 +196,151 @@ const perSet = (e, { phase = 1, goal = 'muscle' } = {}) => {
 export const WARMUP = 5;
 // extra = minutes d'étirements et de cardio.
 export const estimateMinutes = (plan, extra = 0, profile = undefined) =>
-  Math.round(plan.reduce((t, p) => t + setup(exercise(p.ex)) + p.sets * perSet(exercise(p.ex), profile), WARMUP + extra));
+  Math.round(plan.reduce((t, p) => t + setup(exercise(p.ex)) + p.sets * perSet(exercise(p.ex), profile) * (p.pair ? PAIRED : 1), WARMUP + extra));
 
 export const stretchMinutesFor = (minutes, goal = 'muscle') => STRETCH_MINUTES[minutes] * (GOALS[goal].stretch || 1);
 export const cardioMinutesFor = (minutes, goal = 'muscle') => (minutes < 60 ? GOALS[goal].cardio / 2 : GOALS[goal].cardio);
 
-// Choisit l'exercice de chaque emplacement : niveau, variation du cycle, poids libres, puis choix personnels.
-export function resolveSlots(workout, { level, cycle = 1 }, gear = 'mixte', swaps = {}) {
+// Choisit l'exercice de chaque emplacement : niveau, variation du cycle, poids libres, choix personnels,
+// puis écarte les doublons, les exercices déconseillés et ceux qui stagnent.
+export function resolveSlots(workout, profile, gear = 'mixte', swaps = {}, sessions = [], now = new Date()) {
+  const { level, cycle = 1, pains = [] } = profile;
   const used = new Set();
+  const near = (id, bodyweight) => {
+    const { group } = exercise(id);
+    const ok = (e) => e.group === group && e.id !== id && !used.has(e.id) && !avoided(e.id, pains);
+    const loaded = EXERCISES.filter((e) => ok(e) && !e.home && (gear !== 'libre' || gearOf(e) === 'libre'));
+    return (loaded.find((e) => e.id === FREE[id]) || loaded[0] || (bodyweight && EXERCISES.find((e) => ok(e) && e.home)))?.id ?? null;
+  };
   return WORKOUTS[workout].salle.map((slot) => {
-    let id = (level > 0 && BARBELL[slot]) || slot;
+    let id = (level > 0 && BARBELL[slot]) || slot, from;
     if (cycle % 2 === 0) id = VARIATIONS[id] || id;
     if (gear === 'libre') id = FREE[id] || id;
     if (swaps[slot]) id = swaps[slot];
-    if (used.has(id)) {
-      const ok = (e) => !e.home && !used.has(e.id) && (gear !== 'libre' || gearOf(e) === 'libre');
-      const near = EXERCISES.find((e) => ok(e) && e.group === exercise(id).group);
-      id = near ? near.id : null;
+    if (avoided(id, pains)) id = near(id, true);
+    else if (used.has(id)) id = near(id, pains.length > 0);
+    else if (!swaps[slot] && suggest(sessions, id, profile, now).kind === 'stall') {
+      const other = near(id, false);
+      if (other && suggest(sessions, other, profile, now).kind !== 'stall') { from = id; id = other; }
     }
     if (id) used.add(id);
-    return { slot, ex: id };
+    return { slot, ex: id, ...(from && { from }) };
   }).filter((s) => s.ex);
 }
 
-export function buildPlan({ workout, place, minutes, stretch, cardio = 0, profile, sessions, gear, swaps, now = new Date() }) {
-  const home = place === 'maison';
-  const slots = home
-    ? WORKOUTS[workout].maison.map((c) => suggestHome(sessions, c, profile, now))
-    : resolveSlots(workout, profile, gear, swaps).map((s) => ({ ...s, advice: suggest(sessions, s.ex, profile, now) }));
-  const light = needsLight(sessions);
-  const maxSets = light ? 2 : home || profile.level > 0 || PHASES[profile.phase ?? 1].extraSet ? 4 : 3;
-  const n = slots.length, sets = slots.map((_, i) => (i < 4 ? 2 : 0));
-  const total = () => estimateMinutes(slots.map((s, i) => ({ ex: s.ex, sets: sets[i] })).filter((p) => p.sets), stretch + cardio, profile);
-
-  // Ordre d'ajout : un 5e exercice, une 3e série pour les premiers, puis un exercice et une série à la fois.
-  const steps = [[4, 2], [0, 3], [1, 3], [2, 3], [3, 3]];
-  for (let i = 5; i < n; i++) steps.push([i, 2], [i - 1, 3]);
-  steps.push([n - 1, 3], ...slots.map((_, i) => [i, 4]));
-  for (const [i, k] of steps) {
-    if (k > maxSets) continue;
-    const before = sets[i];
-    sets[i] = k;
-    if (total() > minutes) { sets[i] = before; break; }
+// Enchaîne par deux les petits exercices voisins de muscles différents.
+export function pairUp(items) {
+  const out = items.map(({ pair, ...x }) => x);
+  const small = out.filter((x, i) => { const e = exercise(x.ex); return e.home ? i >= 4 : !e.compound; });
+  let n = 0;
+  for (let i = 0; i + 1 < small.length; i++) {
+    if (exercise(small[i].ex).group === exercise(small[i + 1].ex).group) continue;
+    n++;
+    small[i].pair = n; small[i + 1].pair = n;
+    i++;
   }
-  return { light, items: slots.map((s, i) => ({ ...s, sets: sets[i] })).filter((p) => p.sets) };
+  return out;
 }
 
-export const toEntry = ({ ex, slot, advice, sets }) => ({
-  ex, slot, advice, sets: Array.from({ length: sets }, () => ({ w: advice.weight, r: advice.reps, done: false })),
+export function buildPlan({ workout, place, minutes, stretch, cardio = 0, profile, sessions, gear, swaps, superset = false, now = new Date() }) {
+  const home = place === 'maison';
+  const found = home
+    ? WORKOUTS[workout].maison.map((c) => suggestHome(sessions, c, profile, now)).filter(Boolean)
+    : resolveSlots(workout, profile, gear, swaps, sessions, now).map((s) => ({ ...s, advice: suggest(sessions, s.ex, profile, now) }));
+
+  // Les 4 premiers sont fixes. Ensuite : zone prioritaire, puis muscles travaillés il y a le plus longtemps.
+  const group = (s) => exercise(s.ex).group;
+  const focus = FOCUS[profile.focus]?.groups || [];
+  const seen = {};
+  for (const s of chrono(sessions)) for (const e of s.entries) seen[exercise(e.ex).group] = s.start;
+  const rank = (s) => (focus.includes(group(s)) ? '0' : `1${seen[group(s)] || ''}`);
+  const slots = [...found.slice(0, 4), ...found.slice(4).map((s, i) => ({ s, i })).sort((a, b) => rank(a.s).localeCompare(rank(b.s)) || a.i - b.i).map((x) => x.s)];
+
+  const recovery = profile.phase === RECOVERY;
+  const light = !recovery && needsLight(sessions);
+  const maxSets = light || recovery ? 2 : home || profile.level > 0 || PHASES[profile.phase ?? 1].extraSet ? 4 : 3;
+  const n = slots.length, sets = slots.map((_, i) => (i < 4 ? 2 : 0));
+  const draft = () => {
+    const items = slots.map((s, i) => ({ ...s, sets: sets[i] })).filter((p) => p.sets);
+    return superset ? pairUp(items) : items;
+  };
+  let dropped = null;
+  const fits = (i, k) => {
+    const before = sets[i];
+    if (k <= before || i === dropped) return true;
+    sets[i] = k;
+    if (estimateMinutes(draft(), stretch + cardio, profile) <= minutes) return true;
+    sets[i] = before;
+    return false;
+  };
+
+  // Zone prioritaire : 3 séries d'abord, la 4e après les deux premiers exercices.
+  const first = slots.map((s, i) => i).filter((i) => focus.includes(group(slots[i])));
+  if (maxSets > 2 && first.length && !first.includes(4)) fits(first[0], 3); // avant le 5e exercice
+  if (n > 4) fits(4, 2);
+  for (const k of maxSets > 2 ? [2, 3] : [2]) for (const i of first) fits(i, k);
+  // Aucune place pour la zone prioritaire : on retire un grand exercice en double pour un autre muscle.
+  if (maxSets > 2 && first.length && !first.some((i) => sets[i] > 2)) {
+    const extra = [3, 2, 1].find((i) => !first.includes(i) && slots.slice(0, 4).some((s, j) => j !== i && group(s) === group(slots[i])));
+    if (extra !== undefined) {
+      sets[extra] = 0;
+      dropped = extra;
+      for (const i of first) fits(i, 3);
+    }
+  }
+  // Puis une 3e série pour les premiers, et un exercice et une série à la fois.
+  const steps = [[0, 3], [1, 3], [2, 3], [3, 3]];
+  for (let i = 5; i < n; i++) steps.push([i, 2], [i - 1, 3]);
+  steps.push([n - 1, 3], ...slots.map((_, i) => [i, 4]));
+  if (maxSets > 2) steps.splice(2, 0, ...first.map((i) => [i, 4]));
+  for (const [i, k] of steps) if ((k <= maxSets || (maxSets > 2 && first.includes(i))) && !fits(i, k)) break;
+  return { light, recovery, items: draft() };
+}
+
+// Séries légères avant les grands exercices. Deux pour le premier de la séance, une pour les suivants.
+export function warmupSets(e, weight, first) {
+  if (e.mode !== 'charge' || !e.compound) return [];
+  const list = (first ? [[0.5, 8], [0.75, 4]] : [[0.6, 6]])
+    .map(([k, r]) => ({ w: round(Math.max(e.floor, Math.floor((weight * k) / e.step) * e.step)), r }));
+  return list.filter((s, i) => s.w < weight && (i === 0 || s.w > list[i - 1].w));
+}
+
+// Charge corrigée pendant la séance. feel = réponse donnée, sinon déduite des répétitions. null si rien à changer.
+export function correct(e, { w, r }, feel) {
+  if (e.mode !== 'charge') return null;
+  const max = oneRepMax({ w, r }) / (1 + (e.min + 3) / 30);
+  const snap = (x) => Math.floor(x / e.step + 1e-9) * e.step;
+  if (feel === 'facile' || (!feel && r >= e.max + 3)) return round(Math.max(w + e.step, snap(Math.min(max, w * 1.2))));
+  if (feel === 'dur' || (!feel && r <= e.min - 3)) {
+    const next = round(Math.max(e.floor, Math.min(lower(w, e), snap(Math.max(max, w * 0.7)))));
+    return next < w ? next : null;
+  }
+  return null;
+}
+
+export const toEntry = ({ ex, slot, from, pair, advice, sets }) => ({
+  ex, slot, from, pair, advice, sets: Array.from({ length: sets }, () => ({ w: advice.weight, r: advice.reps, done: false })),
 });
 export const makeEntry = (sessions, ex, sets, profile, now = new Date()) =>
   toEntry({ ex, sets, advice: suggest(sessions, ex, profile, now) });
 
 // Remplaçants du même muscle : d'abord l'équivalent en poids libres, puis libres, poids du corps, machines.
-export function alternatives(id, taken = []) {
+export function alternatives(id, taken = [], pains = []) {
   const rank = (e) => (e.id === FREE[id] ? 0 : { libre: 1, corps: 2, machine: 3 }[gearOf(e)]);
-  return EXERCISES.filter((e) => e.group === exercise(id).group && e.id !== id && !taken.includes(e.id)).sort((a, b) => rank(a) - rank(b));
+  return EXERCISES.filter((e) => e.group === exercise(id).group && e.id !== id && !taken.includes(e.id) && !avoided(e.id, pains)).sort((a, b) => rank(a) - rank(b));
 }
 
 // ---------- Mobilité et étirements ----------
-export function mobilityFor(zone) {
-  return MOBILITY.filter((m) => zone === 'tout' || m.zone === 'tout' || m.zone === zone).slice(0, 5).map((m) => m.id);
+export function mobilityFor(zone, pains = []) {
+  return MOBILITY.filter((m) => !avoided(m.id, pains) && (zone === 'tout' || m.zone === 'tout' || m.zone === zone)).slice(0, 5).map((m) => m.id);
 }
 const stretchTime = (s) => (s.sides ? 1.25 : 0.75); // 30 s par côté et le changement de position
 export const stretchMinutes = (list) =>
   Math.round(list.reduce((t, x) => t + x.times * stretchTime(STRETCHES.find((s) => s.id === x.id)), 0));
 
 // Couvre d'abord chaque muscle travaillé, puis complète. S'il reste du temps, on refait un tour.
-export function stretchesFor(groups, minutes) {
-  const left = new Set(groups), pool = STRETCHES.filter((s) => s.groups.some((g) => left.has(g)));
+export function stretchesFor(groups, minutes, pains = []) {
+  const left = new Set(groups), pool = STRETCHES.filter((s) => s.groups.some((g) => left.has(g)) && !avoided(s.id, pains));
   const order = [];
   while (pool.length) {
     const gain = (s) => s.groups.filter((g) => left.has(g)).length;
@@ -332,7 +434,7 @@ export function targetError(kg, target, goal) {
 
 export const emptyState = () => ({
   version: 1, profile: null, sessions: [], weights: {}, stretches: [],
-  minutes: 60, place: 'salle', mobility: true, stretch: true, gear: 'mixte', swaps: {},
+  minutes: 60, place: 'salle', mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {},
   active: null, exportedAt: null,
 });
 
@@ -345,6 +447,8 @@ export function profileOf(state) {
 const validProfile = (p) => p && typeof p.kg === 'number' && p.kg >= 20 && p.kg <= 400
   && Number.isInteger(p.level) && Boolean(LEVELS[p.level]) && Object.hasOwn(SPLITS, p.days)
   && (p.goal === undefined || Object.hasOwn(GOALS, p.goal))
+  && (p.focus == null || Object.hasOwn(FOCUS, p.focus))
+  && (p.pains === undefined || (Array.isArray(p.pains) && p.pains.every((x) => Object.hasOwn(PAINS, x))))
   && (p.target == null || (typeof p.target === 'number' && p.target >= 20 && p.target <= 400));
 
 // Valide une sauvegarde : renvoie un état propre, ou lève une erreur sans rien modifier.
@@ -387,10 +491,10 @@ export function readBackup(data) {
   const p = data.profile;
   return {
     ...emptyState(), sessions, weights, stretches,
-    profile: p ? { kg: p.kg, level: p.level, days: Number(p.days), goal: p.goal ?? 'muscle', target: p.target ?? null } : null,
+    profile: p ? { kg: p.kg, level: p.level, days: Number(p.days), goal: p.goal ?? 'muscle', target: p.target ?? null, focus: p.focus ?? null, pains: p.pains ?? [] } : null,
     minutes: DURATIONS.includes(data.minutes) ? data.minutes : 60,
     gear: data.gear === 'libre' ? 'libre' : 'mixte',
     swaps: Object.fromEntries(Object.entries(data.swaps || {}).filter(([a, b]) => exercise(a) && exercise(b)?.mode === 'charge')),
-    mobility: data.mobility !== false, stretch: data.stretch !== false,
+    mobility: data.mobility !== false, stretch: data.stretch !== false, superset: data.superset === true,
   };
 }

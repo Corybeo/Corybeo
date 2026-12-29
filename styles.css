@@ -163,7 +163,7 @@ dialog h3 { margin: 14px 0 2px; font-size: 14px; color: var(--soft); font-weight
 .stackform { display: grid; gap: 18px; }
 .phase > div:first-child { display: flex; justify-content: space-between; gap: 12px; }
 .phase > div:first-child b { font: 600 20px/1.2 var(--cond); } .phase span { color: var(--soft); font-size: 15px; }
-.phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.phases { display: grid; grid-template-columns: 4fr 4fr 4fr 1fr; gap: 4px; }
 .phases i { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .phases b { display: block; height: 100%; background: var(--accent); }
 .week { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; } .week span:first-child { margin-right: 6px; } .week small { margin-left: auto; }
 .plate.todo { background: none !important; color: var(--soft) !important; box-shadow: inset 0 0 0 2px var(--line); }
@@ -192,3 +192,7 @@ dialog .pick { margin-top: 0; } .pick[aria-current] { color: var(--accent); }
 .goals small { display: block; font-size: 13px; } .goals button[aria-pressed=true] { background: var(--ink); color: var(--bg); } .goals [aria-pressed=true] small { color: #4a4d54; }
 .plan .cardio { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; }
 .target { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; }
+
+.choice.wrap { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); } .choice.wrap button { padding: 4px 2px; }
+.warm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; } .warm small { flex-basis: 100%; }
+.ask { background: var(--raise); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; } .ask p { font-weight: 600; } .ask .choice button { background: var(--line); font-size: 15px; }
