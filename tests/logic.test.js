@@ -371,3 +371,21 @@ test('notes : gardées dans la copie, les entrées invalides sont ignorées', ()
   assert.equal(notes.presse, 'Siège <4>');
   assert.equal(notes.squat.length, L.NOTE_MAX);
 });
+
+test('cardio : durée au choix, par 5 min', () => {
+  assert.deepEqual([[3, 1], [3, -1], [10, 1], [10, -1], [5, -1], [60, 1]].map(([m, d]) => L.stepCardio(m, d)), [5, 5, 15, 5, 5, 60]);
+});
+
+test('calories : proportionnelles au poids et au travail fait, gardées dans la copie', () => {
+  const sets = (n) => Array(n).fill({ w: 40, r: 10 }), cardio = [{ id: 'c-velo', minutes: 20 }];
+  const base = { entries: [{ ex: 'presse', sets: sets(3) }], place: 'salle', phase: 1, goal: 'muscle' };
+  const k = (x, kg = 80) => L.caloriesOf({ ...base, ...x }, kg);
+  assert.equal(L.caloriesOf({ entries: [], cardio }, 60), Math.round((20 * CARDIO.find((c) => c.id === 'c-velo').met) / 10) * 10);
+  assert.ok(k({}) < k({ cardio }) && k({ cardio }) < k({ cardio, soft: 10 }) && k({ cardio }, 60) < k({ cardio }, 90));
+  assert.equal(L.caloriesOf({ entries: [] }, 80), 0);
+  const st = { ...L.emptyState(), profile: me, cardioMinutes: 25, kcal: false, weights: { '2026-06-01': 80, '2026-06-20': 76 }, sessions: [{ ...sess(at(2026, 6, 8), 'A', 'presse', [40, 8]), cardio, soft: 9 }] };
+  const back = L.readBackup(JSON.parse(JSON.stringify(st)));
+  assert.deepEqual([back.cardioMinutes, back.kcal, back.sessions[0].cardio, back.sessions[0].soft], [25, false, cardio, 9]);
+  assert.deepEqual(['2026-05-01', '2026-06-08', '2026-06-25'].map((d) => L.weightOn(st, L.fromKey(d))), [80, 80, 76]);
+  assert.equal(L.readBackup({ ...JSON.parse(JSON.stringify(st)), cardioMinutes: 999 }).cardioMinutes, null);
+});

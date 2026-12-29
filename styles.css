@@ -216,3 +216,5 @@ dialog .pick { margin-top: 0; } .pick[aria-current] { color: var(--accent); }
 .muscles li { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr 4.6em; align-items: center; gap: 10px; font-size: 15px; } .muscles small { text-align: right; }
 .muscles i, .muscles b { display: block; height: 8px; border-radius: 0 4px 4px 0; }
 .muscles i { background: var(--raise); border-radius: 4px; }
+.minutes { display: flex; align-items: center; gap: 8px; padding: 6px 0; } .minutes span { flex: 1; color: var(--soft); font-size: 15px; } .minutes b { min-width: 4em; text-align: center; }
+.minutes button { width: 48px; height: 48px; border-radius: 12px; background: var(--raise); font-size: 24px; line-height: 1; } .minutes button:disabled { opacity: .35; }

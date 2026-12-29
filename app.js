@@ -1,4 +1,4 @@
-import { EXERCISES, WORKOUTS, SPLITS, LEVELS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, CARDIO, MOBILITY, STRETCHES } from './program.js';
+import { EXERCISES, WORKOUTS, SPLITS, LEVELS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, CARDIO, CARDIO_MAX, MOBILITY, STRETCHES } from './program.js';
 import * as L from './logic.js';
 import { lineChart, barChart, bindCharts } from './charts.js';
 import { figure, bodyMap } from './figures.js';
@@ -100,7 +100,11 @@ const levelChoice = (act, v) => choice('Niveau', act, LEVELS.map((l, i) => [i, `
 const daysChoice = (act, v) => choice('Séances par semaine', act, Object.keys(SPLITS).map((d) => [d, d]), v);
 
 const stretchTime = () => (state.stretch ? L.stretchMinutesFor(state.minutes, state.profile.goal) : 0);
-const cardioTime = () => (state.cardio === false ? 0 : L.cardioMinutesFor(state.minutes, state.profile.goal));
+const cardioTime = () => (state.cardio === false ? 0 : state.cardioMinutes ?? L.cardioMinutesFor(state.minutes, state.profile.goal));
+// Réglage de la durée du cardio, par 5 min. where : accueil (gardé) ou séance en cours seulement.
+const cardioStepper = (minutes, where) => `<div class="minutes"><span>Durée du cardio</span><button data-act="cardio-time" data-v="${where}" data-d="-1" aria-label="Moins de cardio" ${minutes <= 5 ? 'disabled' : ''}>−</button><b aria-live="polite">${minutes} min</b><button data-act="cardio-time" data-v="${where}" data-d="1" aria-label="Plus de cardio" ${minutes >= CARDIO_MAX ? 'disabled' : ''}>+</button></div>`;
+const softOf = (a) => Math.round((a.mobility || []).filter((x) => x.done).length * 0.75) + L.stretchMinutes((a.stretches || []).filter((x) => x.done));
+const kcalText = (session, start) => { const n = state.kcal === false ? 0 : L.caloriesOf(session, L.weightOn(state, start)); return n ? `environ ${n} kcal` : ''; };
 const cardioList = (place) => L.cardioFor(place, L.profileOf(state).pains);
 const cardioPick = () => { const list = cardioList(state.place); return list.find((c) => c.id === state.cardioId) || list[0]; };
 const currentWorkout = () => ui.workout || L.nextWorkout(state.sessions, state.profile.days);
@@ -117,6 +121,7 @@ function homeView() {
   const last = L.lastSession(state.sessions);
   const week = L.weekPlan(state.sessions, days, new Date());
   const est = L.estimateMinutes(items, stretchTime() + cardioTime(), p);
+  const kcal = kcalText({ entries: items, cardio: cardioTime() ? [{ id: cardioPick().id, minutes: cardioTime() }] : [], soft: stretchTime() + (state.mobility ? 4 : 0), place: state.place, phase: p.phase, goal: p.goal }, new Date());
   const since = state.sessions.filter((s) => !state.exportedAt || s.end > state.exportedAt).length;
   return `
     <header class="hero">${plate(w, 'big')}<div><h1>${info.name}</h1><p>${last ? `Dernière : ${WORKOUTS[last.workout].name}, ${date(last.start)}` : 'Ta première séance'}</p></div></header>
@@ -132,16 +137,18 @@ function homeView() {
     ${choice('Où ?', 'place', [['salle', 'En salle'], ['maison', 'Maison, tapis']], state.place)}
     ${choice('Combien de temps ?', 'minutes', [[45, '45 min'], [60, '1 h'], [90, '1 h 30']], state.minutes)}
     <fieldset class="toggles"><legend>Options</legend>
-      <label><input type="checkbox" data-change="cardio" ${state.cardio === false ? '' : 'checked'}>Cardio au début, ${L.cardioMinutesFor(state.minutes, p.goal)} min</label>
+      <label><input type="checkbox" data-change="cardio" ${state.cardio === false ? '' : 'checked'}>Cardio au début</label>
+      ${state.cardio === false ? '' : `${cardioStepper(cardioTime(), 'accueil')}${state.cardioMinutes ? `<button class="link" data-act="cardio-auto">Revenir à la durée conseillée, ${L.cardioMinutesFor(state.minutes, p.goal)} min</button>` : ''}`}
       <label><input type="checkbox" data-change="mobility" ${state.mobility ? 'checked' : ''}>Mobilité avant la muscu</label>
       <label><input type="checkbox" data-change="stretch" ${state.stretch ? 'checked' : ''}>Étirements après, ${L.stretchMinutesFor(state.minutes, p.goal)} min</label>
-      <label><input type="checkbox" data-change="superset" ${state.superset ? 'checked' : ''}>Enchaîner les petits exercices par deux</label></fieldset>
+      <label><input type="checkbox" data-change="superset" ${state.superset ? 'checked' : ''}>Enchaîner les petits exercices par deux</label>
+      <label><input type="checkbox" data-change="kcal" ${state.kcal === false ? '' : 'checked'}>Afficher les calories estimées</label></fieldset>
     <ol class="plan">${cardioTime() ? `<li class="cardio"><span>Cardio<small>${cardioPick().name.toLowerCase()}, ou ${plural(cardioList(state.place).length - 1, 'autre')} au choix</small></span><b>${cardioTime()} min</b></li>` : ''}${items.map((x) => {
       const e = L.inPhase(x.ex, p.phase, p.goal);
       return `<li><button data-act="detail" data-v="${x.ex}" data-slot="${x.slot || ''}"><span>${e.name}<small>${x.sets} × ${goalText(e)}, ${L.toolOf(e).toLowerCase()}${x.pair ? `<br>enchaîné avec ${partnerName(items, x)}` : ''}${x.from ? `<br>remplace ${L.exercise(x.from).name}, qui stagnait` : ''}</small></span><b>${e.mode === 'charge' ? `${num(x.advice.weight)} kg` : ''}<small>${e.each || ''}</small></b></button></li>`;
     }).join('')}</ol>
     <button class="primary" data-act="start" data-v="${w}">Démarrer la séance</button>
-    <p class="fine">Environ ${est} min avec l’échauffement et ${PHASES[p.phase].rest} sur les grands exercices${GOALS[p.goal].extraRest ? ', un peu plus si besoin' : ''}.${state.minutes - est > 8 && !recovery ? ' C’est plus court que ton temps : pas besoin d’en faire plus, prends des repos plus longs.' : ''}${state.place === 'maison' ? ' Elle remplace une séance en salle. Sans matériel, le dos travaille moins : garde des séances en salle pour lui.' : ''}</p>
+    <p class="fine">Environ ${est} min avec l’échauffement et ${PHASES[p.phase].rest} sur les grands exercices${GOALS[p.goal].extraRest ? ', un peu plus si besoin' : ''}.${kcal ? ` Dépense : ${kcal}, à titre indicatif.` : ''}${state.cardioMinutes && est > state.minutes + 2 ? ' Avec autant de cardio, la séance dépasse le temps choisi : réduis-le ou choisis une durée plus longue.' : ''}${state.minutes - est > 8 && !recovery ? ' C’est plus court que ton temps : pas besoin d’en faire plus, prends des repos plus longs.' : ''}${state.place === 'maison' ? ' Elle remplace une séance en salle. Sans matériel, le dos travaille moins : garde des séances en salle pour lui.' : ''}</p>
     <div class="swap">Autre séance ${SPLITS[days].keys.filter((k) => k !== w).map((k) => `<button data-act="workout" data-v="${k}" aria-label="${WORKOUTS[k].name}">${plate(k)}</button>`).join('')}</div>
     <section class="card"><h2>Étirements seuls</h2><p>Pour un jour de repos, sur ton tapis.</p><div class="choice three">${[10, 15, 20].map((m) => `<button data-act="start-stretch" data-v="${m}">${m} min</button>`).join('')}</div></section>
     ${since >= 8 ? '<p class="note">Pense à sauvegarder tes données. <button class="link" data-act="tab" data-v="reglages">Ouvrir les réglages</button></p>' : ''}`;
@@ -250,19 +257,27 @@ function cardioBlock() {
   const open = ui.open === 'cardio', c = CARDIO.find((x) => x.id === item.id), others = cardioList(state.active.place).filter((x) => x.id !== item.id);
   return `<section class="ex ${open ? 'open' : item.done ? 'done' : ''}">
     <button class="ex-head" data-act="open" data-i="cardio" aria-expanded="${open}"><span>Cardio, ${item.minutes} min</span><span class="dots" aria-label="${item.done ? 'fait' : 'à faire'}"><i class="${item.done ? 'on' : ''}"></i></span></button>
-    ${open ? `${draw(c)}<h3>${c.name}</h3><p class="tip-text">${c.tip} Tu dois pouvoir encore parler : garde des jambes pour la suite.</p>
+    ${open ? `${item.done ? '' : cardioStepper(item.minutes, 'seance')}${draw(c)}<h3>${c.name}</h3><p class="tip-text">${c.tip} Tu dois pouvoir encore parler : garde des jambes pour la suite.</p>
       <button class="primary" data-act="tick" data-kind="cardio" data-j="0" aria-pressed="${item.done}">${item.done ? 'Fait, annuler' : 'Cardio fait'}</button>
       ${item.done ? '' : '<div class="row"><button class="link" data-act="skip-cardio">Passer aujourd’hui</button><button class="link" data-act="drop-cardio">Ne plus proposer</button></div>'}
       ${others.length ? `<div class="row wrap">${others.map((x) => `<button class="link" data-act="set-cardio" data-v="${x.id}">${x.name}</button>`).join('')}</div>` : ''}` : ''}</section>`;
 }
 const HOLD = 'Tiens environ 6 respirations lentes. Tu dois sentir une tension, jamais une douleur.';
 
+// Ce qui est fait dans la séance en cours, au format enregistré.
+const doneOf = (a) => ({
+  place: a.place || 'salle', phase: a.phase, goal: a.goal,
+  entries: a.entries.map((e) => ({ ex: e.ex, sets: e.sets.filter((s) => s.done).map(({ w, r }) => ({ w, r })) })).filter((e) => e.sets.length),
+  cardio: (Array.isArray(a.cardio) ? a.cardio : []).filter((c) => c.done).map(({ id, minutes }) => ({ id, minutes })), soft: a.soft ?? softOf(a),
+});
+
 function sessionView() {
   const s = state.active;
   const done = s.entries.reduce((t, e) => t + e.sets.filter((x) => x.done).length, 0);
   const total = s.entries.reduce((t, e) => t + e.sets.length, 0);
+  const kcal = kcalText(doneOf(s), s.start);
   return `
-    <header class="live">${plate(s.workout)}<div><h1>${s.editing ? 'Modifier' : WORKOUTS[s.workout].name}</h1><p>${s.place === 'maison' ? 'Maison, ' : ''}${done} sur ${plural(total, 'série')}</p></div>
+    <header class="live">${plate(s.workout)}<div><h1>${s.editing ? 'Modifier' : WORKOUTS[s.workout].name}</h1><p>${s.place === 'maison' ? 'Maison, ' : ''}${done} sur ${plural(total, 'série')}${kcal ? `<br>${cap(kcal)}` : ''}</p></div>
       <button class="link" data-act="cancel">${s.editing ? 'Annuler' : 'Abandonner'}</button></header>
     <div class="meter"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div>
     ${musclesBlock()}
@@ -368,7 +383,7 @@ function calendarView() {
 }
 
 function sessionCard(s) {
-  return `<details class="card" ${ui.day ? 'open' : ''}><summary>${plate(s.workout)}<span>${cap(date(s.start))}<small>${WORKOUTS[s.workout].name}${s.place === 'maison' ? ', maison' : ''}<br>${plural(s.entries.length, 'exercice')}, ${Math.max(1, Math.round((new Date(s.end) - new Date(s.start)) / 6e4))} min${s.feel ? `, ressenti : ${s.feel}` : ''}</small></span></summary>
+  return `<details class="card" ${ui.day ? 'open' : ''}><summary>${plate(s.workout)}<span>${cap(date(s.start))}<small>${WORKOUTS[s.workout].name}${s.place === 'maison' ? ', maison' : ''}<br>${plural(s.entries.length, 'exercice')}, ${Math.max(1, Math.round((new Date(s.end) - new Date(s.start)) / 6e4))} min${s.feel ? `, ressenti : ${s.feel}` : ''}${kcalText(s, s.start) ? `<br>${cap(kcalText(s, s.start))}` : ''}</small></span></summary>
     <dl>${s.entries.map((e) => `<dt>${L.exercise(e.ex)?.name ?? 'Exercice retiré'}</dt><dd>${setsText(e.ex, e.sets)}</dd>`).join('')}</dl>
     <div class="row"><button class="link" data-act="edit" data-v="${s.id}">Modifier</button><button class="link" data-act="delete" data-v="${s.id}">Supprimer</button></div></details>`;
 }
@@ -537,6 +552,13 @@ const actions = {
   },
   'skip-cardio': () => { state.active.cardio = []; ui.open = firstOpen(state.active); save(); render(); },
   'drop-cardio': () => { state.cardio = false; actions['skip-cardio'](); toast('Cardio retiré. Tu peux le remettre dans les options, sur l’accueil.'); },
+  'cardio-time': (b) => {
+    const live = b.dataset.v === 'seance', d = Number(b.dataset.d);
+    if (live) { const c = state.active.cardio[0]; c.minutes = L.stepCardio(c.minutes, d); } else state.cardioMinutes = L.stepCardio(cardioTime(), d);
+    save(); render();
+    $(`[data-act="cardio-time"][data-d="${d}"]`)?.focus({ preventScroll: true });
+  },
+  'cardio-auto': () => { state.cardioMinutes = null; save(); render(); },
   'set-cardio': (b) => { state.cardioId = b.dataset.v; state.active.cardio[0].id = b.dataset.v; save(); render(); },
   tick: (b) => {
     const list = state.active[b.dataset.kind], item = list[b.dataset.j];
@@ -611,7 +633,7 @@ const actions = {
   },
   finish: () => {
     const a = state.active;
-    const entries = a.entries.map((e) => ({ ex: e.ex, sets: e.sets.filter((s) => s.done).map(({ w, r }) => ({ w, r })) })).filter((e) => e.sets.length);
+    const { entries } = doneOf(a);
     if (!entries.length) { toast('Valide au moins une série avant de terminer.'); return; }
     const left = a.entries.some((e) => e.sets.some((s) => !s.done));
     if (left && !confirm('Il reste des séries non validées. Elles ne seront pas enregistrées. Terminer ?')) return;
@@ -624,7 +646,7 @@ const actions = {
   },
   feel: (b) => {
     const a = state.active;
-    const session = { id: a.id, start: a.start, end: a.end || new Date().toISOString(), workout: a.workout, place: a.place || 'salle', days: a.days, phase: a.phase, goal: a.goal, entries: ui.done };
+    const session = { id: a.id, start: a.start, end: a.end || new Date().toISOString(), workout: a.workout, place: a.place || 'salle', days: a.days, phase: a.phase, goal: a.goal, entries: ui.done, cardio: doneOf(a).cardio, soft: doneOf(a).soft };
     if (b.dataset.v) session.feel = b.dataset.v;
     state.sessions = [...state.sessions.filter((s) => s.id !== a.id), session];
     state.active = null;
@@ -641,7 +663,7 @@ const actions = {
   edit: (b) => {
     if (state.active) { toast('Termine d’abord la séance en cours.'); return; }
     const s = state.sessions.find((x) => x.id === b.dataset.v);
-    state.active = { ...s, editing: true, entries: s.entries.map((e) => ({ ex: e.ex, sets: e.sets.map((x) => ({ ...x, done: true })) })) };
+    state.active = { ...s, editing: true, soft: s.soft ?? 0, cardio: (s.cardio || []).map((c) => ({ ...c, done: true })), entries: s.entries.map((e) => ({ ex: e.ex, sets: e.sets.map((x) => ({ ...x, done: true })) })) };
     ui.open = 0; ui.tab = 'seance'; save(); render(true);
   },
   delete: (b) => {
@@ -671,7 +693,7 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('input', (ev) => { if (ev.target.dataset.f) writeField(ev.target); if (ev.target.dataset.note) writeNote(ev.target); });
 document.addEventListener('change', (ev) => {
   if (ev.target.dataset.change === 'ex') { ui.ex = ev.target.value; render(); }
-  if (['cardio', 'mobility', 'stretch', 'superset'].includes(ev.target.dataset.change)) { state[ev.target.dataset.change] = ev.target.checked; save(); render(); }
+  if (['cardio', 'mobility', 'stretch', 'superset', 'kcal'].includes(ev.target.dataset.change)) { state[ev.target.dataset.change] = ev.target.checked; save(); render(); }
   if (ev.target.dataset.change === 'import') importData(ev.target);
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.dataset.f) ev.target.blur(); });

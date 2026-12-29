@@ -220,13 +220,17 @@ export const DURATIONS = [45, 60, 90];
 export const STRETCH_MINUTES = { 45: 5, 60: 7, 90: 10 };
 
 // ---------- Cardio (en premier) ----------
+// Dépense, en multiples de la dépense au repos (MET), pour l'estimation des calories. Repos entre les séries compris.
+// Source : 2024 Adult Compendium of Physical Activities, effort modéré (codes 02054, 02056, 02101, 17358, 01218, 02048, 02071, 02022).
+export const METS = { salle: 3.5, maison: 3, souple: 2.3 };
+export const CARDIO_MAX = 60;
 export const CARDIO = [
-  { id: 'c-tapis', name: 'Marche rapide sur tapis', place: 'salle', tip: 'Ajoute un peu de pente plutôt que de courir. Sans te tenir aux barres.' },
-  { id: 'c-velo', name: 'Vélo', place: 'salle', tip: 'Selle réglée pour garder le genou à peine fléchi en bas.' },
-  { id: 'c-elliptique', name: 'Vélo elliptique', place: 'salle', tip: 'Buste droit, pousse avec les jambes et accompagne avec les bras.' },
-  { id: 'c-rameur', name: 'Rameur', place: 'salle', tip: 'Pousse avec les jambes, puis tire les bras. Dos long.' },
-  { id: 'c-genoux', name: 'Montées de genoux', place: 'maison', tip: 'Sur place, à ton rythme. En version douce, marche en levant les genoux.' },
-  { id: 'c-jacks', name: 'Jumping jacks', place: 'maison', tip: 'Réceptions souples. En version douce, écarte un pied après l’autre, sans sauter.' },
+  { id: 'c-tapis', name: 'Marche rapide sur tapis', met: 4.8, place: 'salle', tip: 'Ajoute un peu de pente plutôt que de courir. Sans te tenir aux barres.' },
+  { id: 'c-velo', name: 'Vélo', met: 5.8, place: 'salle', tip: 'Selle réglée pour garder le genou à peine fléchi en bas.' },
+  { id: 'c-elliptique', name: 'Vélo elliptique', met: 5, place: 'salle', tip: 'Buste droit, pousse avec les jambes et accompagne avec les bras.' },
+  { id: 'c-rameur', name: 'Rameur', met: 5, place: 'salle', tip: 'Pousse avec les jambes, puis tire les bras. Dos long.' },
+  { id: 'c-genoux', name: 'Montées de genoux', met: 3.8, place: 'maison', tip: 'Sur place, à ton rythme. En version douce, marche en levant les genoux.' },
+  { id: 'c-jacks', name: 'Jumping jacks', met: 3.8, place: 'maison', tip: 'Réceptions souples. En version douce, écarte un pied après l’autre, sans sauter.' },
 ];
 
 // ---------- Mobilité (avant) : mouvements dynamiques, environ 45 s chacun ----------

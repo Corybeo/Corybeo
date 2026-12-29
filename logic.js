@@ -1,5 +1,5 @@
 // Calculs purs, sans accès à la page : testés dans tests/logic.test.js.
-import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, CABLES, CARDIO, VARIATIONS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES } from './program.js';
+import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, CABLES, CARDIO, VARIATIONS, PHASES, RECOVERY, PAINS, FOCUS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES, METS, CARDIO_MAX } from './program.js';
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId.get(id);
@@ -260,6 +260,24 @@ export function pairUp(items) {
   return out;
 }
 
+
+// Durée de cardio au cran de 5 min suivant ou précédent.
+export const stepCardio = (minutes, dir) => Math.min(CARDIO_MAX, Math.max(5, (dir > 0 ? Math.floor(minutes / 5) + 1 : Math.ceil(minutes / 5) - 1) * 5));
+const validCardio = (m) => Number.isInteger(m) && m > 0 && m <= CARDIO_MAX;
+
+// Calories estimées : effort (MET) × poids × heures. La muscu est comptée au temps prévu pour les séries faites, repos compris :
+// un téléphone oublié ouvert ne change rien. soft = minutes de mobilité et d'étirements.
+export function caloriesOf({ entries, cardio = [], soft = 0, place, phase, goal }, kg) {
+  const lift = entries.length ? estimateMinutes(entries.map((e) => ({ ex: e.ex, sets: e.sets.length ?? e.sets })), -WARMUP, { phase, goal }) : 0;
+  const met = lift * METS[place === 'maison' ? 'maison' : 'salle'] + soft * METS.souple + cardio.reduce((t, c) => t + c.minutes * CARDIO.find((x) => x.id === c.id).met, 0);
+  return Math.round((met * kg) / 60 / 10) * 10;
+}
+// Poids connu à cette date, sinon la première pesée, sinon celui du profil.
+export function weightOn(state, iso) {
+  const days = Object.keys(state.weights).sort(), key = days.filter((d) => d <= dayKey(iso)).at(-1) ?? days[0];
+  return key ? state.weights[key] : state.profile?.kg;
+}
+
 export function buildPlan({ workout, place, minutes, stretch, cardio = 0, profile, sessions, gear, swaps, superset = false, now = new Date() }) {
   const home = place === 'maison';
   const found = home
@@ -465,7 +483,7 @@ export function sessionMuscles(entries) {
 export const NOTE_MAX = 200;
 export const emptyState = () => ({
   version: 1, profile: null, sessions: [], weights: {}, stretches: [],
-  minutes: 60, place: 'salle', cardio: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {},
+  minutes: 60, place: 'salle', cardio: true, cardioMinutes: null, kcal: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {},
   active: null, exportedAt: null,
 });
 
@@ -507,6 +525,8 @@ export function readBackup(data) {
       place: s.place === 'maison' ? 'maison' : 'salle', ...(FEELS.includes(s.feel) && { feel: s.feel }),
       ...(Object.hasOwn(SPLITS, s.days) && { days: Number(s.days) }), ...(PHASES[s.phase] && { phase: Number(s.phase) }),
       ...(Object.hasOwn(GOALS, s.goal) && { goal: s.goal }), entries,
+      ...(Array.isArray(s.cardio) && { cardio: s.cardio.filter((c) => validCardio(c?.minutes) && CARDIO.some((x) => x.id === c.id)).slice(0, 1).map(({ id, minutes }) => ({ id, minutes })) }),
+      ...(s.soft > 0 && s.soft <= 120 && typeof s.soft === 'number' && { soft: s.soft }),
     };
   });
   const weights = {};
@@ -527,6 +547,7 @@ export function readBackup(data) {
     gear: data.gear === 'libre' ? 'libre' : 'mixte',
     swaps: Object.fromEntries(Object.entries(data.swaps || {}).filter(([a, b]) => exercise(a) && (exercise(b)?.mode === 'charge' || exercise(b)?.station))),
     notes: Object.fromEntries(Object.entries(data.notes || {}).filter(([id, t]) => exercise(id) && typeof t === 'string' && t.trim()).map(([id, t]) => [id, t.slice(0, NOTE_MAX)])),
+    cardioMinutes: validCardio(data.cardioMinutes) ? data.cardioMinutes : null, kcal: data.kcal !== false,
     cardio: data.cardio !== false, mobility: data.mobility !== false, stretch: data.stretch !== false, superset: data.superset === true,
   };
 }
