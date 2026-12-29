@@ -1,5 +1,5 @@
 // Graphiques SVG. Une seule échelle verticale, info-bulle au toucher.
-const W = 340, H = 190, L = 38, R = 44, T = 14, B = 26;
+const W = 340, H = 190, L = 44, R = 50, T = 14, B = 26;
 const num = (n) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 const short = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 

@@ -421,7 +421,7 @@ function progressView() {
     <label class="field">Exercice<select data-change="ex">${done.map((e) => `<option value="${e.id}" ${e.id === id ? 'selected' : ''}>${e.name}</option>`).join('')}</select></label>
     ${loaded ? `<div class="choice two"><button data-act="metric" data-v="charge" aria-pressed="${m === 'charge'}">Charge</button><button data-act="metric" data-v="force" aria-pressed="${m === 'force'}">Force estimée</button></div>` : ''}
     <section class="card"><p class="figure"><b>${num(last)}</b> ${unit} ${pts.length > 1 ? `<small>${diff > 0 ? '+' : diff < 0 ? '−' : ''}${num(Math.abs(diff))} ${unit} depuis le ${date(pts[0].date, { day: 'numeric', month: 'long' })}</small>` : ''}</p>
-      ${lineChart(pts.map((p) => ({ date: p.date, line: p[m] })), { charge: 'Charge maximale', force: 'Force estimée', reps: 'Meilleure série' }[m], unit)}
+      ${pts.length < 2 ? '<p>La courbe apparaîtra après ta prochaine séance avec cet exercice.</p>' : lineChart(pts.map((p) => ({ date: p.date, line: p[m] })), { charge: 'Charge maximale', force: 'Force estimée', reps: 'Meilleure série' }[m], unit)}
       <p class="fine">${m === 'reps' ? 'Meilleure série de chaque séance.' : m === 'charge' ? 'Charge la plus lourde de chaque séance.' : 'Charge que tu pourrais soulever une seule fois, calculée d’après tes séries. Elle monte aussi quand tu gagnes des répétitions.'}</p></section>
     <button class="secondary" data-act="detail" data-v="${id}">Voir l’exercice</button>
     <h2>Historique</h2><section class="card"><dl>${[...pts].reverse().map((p) => `<dt>${cap(date(p.date))}</dt><dd>${setsText(id, p.sets)}</dd>`).join('')}</dl></section>`;
