@@ -491,7 +491,7 @@ export const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a
 export const NOTE_MAX = 200;
 export const emptyState = () => ({
   version: 1, profile: null, sessions: [], weights: {}, stretches: [],
-  minutes: 60, place: 'salle', cardio: true, cardioMinutes: null, kcal: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {}, accent: 'jaune',
+  minutes: 60, place: 'salle', cardio: true, cardioMinutes: null, kcal: true, mobility: true, stretch: true, superset: false, gear: 'mixte', swaps: {}, notes: {}, accent: 'jaune', style: 'classique',
   active: null, exportedAt: null,
 });
 
@@ -552,6 +552,7 @@ export function readBackup(data) {
     ...emptyState(), sessions, weights, stretches,
     profile: p ? { kg: p.kg, level: p.level, days: Number(p.days), goal: p.goal ?? 'muscle', target: p.target ?? null, focus: p.focus ?? null, pains: p.pains ?? [] } : null,
     minutes: DURATIONS.includes(data.minutes) ? data.minutes : 60,
+    style: data.style === 'verre' ? 'verre' : 'classique',
     accent: Object.hasOwn(ACCENTS, data.accent) ? data.accent : 'jaune',
     gear: data.gear === 'libre' ? 'libre' : 'mixte',
     swaps: Object.fromEntries(Object.entries(data.swaps || {}).filter(([a, b]) => exercise(a) && (exercise(b)?.mode === 'charge' || exercise(b)?.station))),

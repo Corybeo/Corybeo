@@ -279,3 +279,42 @@ dialog[open] { animation: rise .2s ease-out; } @keyframes rise { from { transfor
 main, .stick, .current { grid-template-columns: minmax(0, 1fr); }
 .stepper button:first-child { grid-column: 1; } .stepper button:last-child { grid-column: 3; } .stepper input { grid-area: 1 / 2; }
 .stepper > div { grid-template-columns: 60px minmax(0, 1fr) 60px; } .stepper label { white-space: normal; line-height: 1.15; }
+
+/* Style « Verre ». Le flou est réservé aux éléments qui flottent (menu, en-tête, fiche), pour rester fluide sur un ancien iPhone. */
+:root[data-style=verre] { --g: rgb(255 255 255 / .07); --g2: rgb(255 255 255 / .11); --edge: inset 0 1px 0 rgb(255 255 255 / .32), inset 0 0 0 1px rgb(255 255 255 / .1); --float: rgb(26 28 37 / .62); --soft: #C9CCD4; --line: rgb(255 255 255 / .16); }
+[data-style=verre] body { background: #0A0B10; }
+[data-style=verre] body::before, [data-style=verre] body::after { content: ''; position: fixed; inset: 0; pointer-events: none; }
+[data-style=verre] body::before { z-index: -1; background: radial-gradient(75% 36% at 20% 0%, rgb(var(--rgb) / .2), transparent), radial-gradient(70% 38% at 0% 48%, rgb(58 96 235 / .32), transparent), radial-gradient(75% 40% at 100% 80%, rgb(var(--rgb) / .16), transparent); }
+[data-style=verre] body::after { z-index: 0; background: linear-gradient(#0A0B10, transparent) top / 100% calc(env(safe-area-inset-top) + 10px) no-repeat, linear-gradient(transparent, #0A0B10 75%) bottom / 100% calc(env(safe-area-inset-bottom) + 66px) no-repeat; }
+[data-style=verre] main { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
+[data-style=verre] .next { background: none; border-radius: 0; }
+[data-style=verre] .next .body-map .skin { fill: #1B1E27; }
+[data-style=verre] .next .l0 { fill: #3C4250; }
+[data-style=verre] .card, [data-style=verre] .ex, [data-style=verre] .note { background: var(--g); box-shadow: var(--edge); border-radius: 24px; }
+[data-style=verre] .ex.open { box-shadow: var(--edge); }
+[data-style=verre] .choice button, [data-style=verre] .card .choice button, [data-style=verre] .goals button, [data-style=verre] .secondary, [data-style=verre] .minutes button, [data-style=verre] .stepper button, [data-style=verre] .ask .choice button { background: var(--g2); box-shadow: var(--edge); border-radius: 20px; }
+[data-style=verre] .choice button[aria-pressed=true], [data-style=verre] .card .choice button[aria-pressed=true], [data-style=verre] .goals button[aria-pressed=true], [data-style=verre] .swatches [aria-pressed=true] { background: rgb(var(--rgb) / .22); box-shadow: inset 0 1px 0 rgb(255 255 255 / .32), inset 0 0 0 2px var(--accent); border-radius: 20px; }
+[data-style=verre] .stepper button { border-radius: 50%; width: 56px; min-height: 56px; margin: auto; }
+[data-style=verre] #tabs button { min-height: 52px; }
+[data-style=verre] .minutes button { border-radius: 50%; }
+[data-style=verre] .current, [data-style=verre] .warm, [data-style=verre] .ask { background: rgb(0 0 0 / .28); border: 0; border-radius: 20px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+[data-style=verre] .field input, [data-style=verre] .field select, [data-style=verre] .memo textarea { background-color: rgb(0 0 0 / .28); border-color: rgb(255 255 255 / .16); border-radius: 16px; }
+[data-style=verre] .primary { border-radius: 26px; box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .7), inset 0 -8px 14px -8px rgb(255 255 255 / .45), 0 8px 26px -8px rgb(var(--rgb) / .5); }
+[data-style=verre] .start { bottom: 0; padding: 26px 16px calc(92px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0A0B10 45%); pointer-events: none; }
+[data-style=verre] .start button { pointer-events: auto; }
+[data-style=verre] #tabs, [data-style=verre] .stick { background: var(--float); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--edge), 0 12px 34px rgb(0 0 0 / .45); }
+[data-style=verre] #tabs { inset: auto 0 calc(6px + env(safe-area-inset-bottom)); width: calc(100% - 24px); max-width: 496px; margin: auto; border: 0; border-radius: 34px; padding: 4px; }
+[data-style=verre] #tabs [aria-current] { background: rgb(255 255 255 / .13); border-radius: 30px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .32); }
+[data-style=verre] #tabs [aria-current]::before { display: none; }
+[data-style=verre] .stick { top: calc(8px + env(safe-area-inset-top)); margin: -8px -6px 0; padding: 10px 14px 12px; border-radius: 26px; }
+[data-style=verre] .meter, [data-style=verre] .phases i, [data-style=verre] .muscles i { background: rgb(255 255 255 / .16); }
+[data-style=verre] .figure-ex, [data-style=verre] .thumb { background: rgb(0 0 0 / .3); border-radius: 16px; }
+[data-style=verre] .cal [aria-pressed=true] { background: rgb(255 255 255 / .16); }
+[data-style=verre] dialog { background: rgb(24 26 34 / .86); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: var(--edge); border-radius: 30px 30px 0 0; }
+[data-style=verre] #toast { bottom: calc(100px + env(safe-area-inset-bottom)); border-radius: 22px; }
+[data-style=verre] .current { scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom)); }
+[data-style=verre] .ex { scroll-margin-top: calc(98px + env(safe-area-inset-top)); }
+@media (prefers-reduced-transparency: reduce) { :root[data-style=verre] { --float: #1A1C25; } [data-style=verre] dialog { background: #181A22; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root[data-style=verre] { --float: #1A1C25; } [data-style=verre] dialog { background: #181A22; } }
+[data-style=verre] .current { padding: 10px 14px; gap: 6px; }
+dialog header .link { flex: none; } dialog header h2 { min-width: 0; }

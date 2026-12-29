@@ -68,6 +68,8 @@ const ICONS = {
 function applyAccent() {
   const c = (L.ACCENTS[state.accent] || L.ACCENTS.jaune)[1];
   for (const [k, v] of Object.entries({ accent: c, press: L.mix(c, '#000000', 0.88), tint: L.mix(c, '#17191D', 0.17), low: L.mix(c, '#17191D', 0.42), mid: L.mix(c, '#17191D', 0.7) })) document.documentElement.style.setProperty(`--${k}`, v);
+  document.documentElement.style.setProperty('--rgb', [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(' '));
+  document.documentElement.dataset.style = state.style === 'verre' ? 'verre' : 'classique';
 }
 
 let shownOpen = null;
@@ -467,7 +469,7 @@ function weightView() {
 function settingsView() {
   const swaps = Object.keys(state.swaps).length;
   return `<h1>Réglages</h1>
-    <section class="card"><h2>Couleur</h2><div class="swatches" role="group" aria-label="Couleur de l’appli">${Object.entries(L.ACCENTS).map(([k, [name, c]]) => `<button data-act="accent" data-v="${k}" aria-pressed="${state.accent === k}"><i style="background:${c}"></i>${name}</button>`).join('')}</div></section>
+    <section class="card"><h2>Apparence</h2>${choice('Style', 'set-style', [['classique', 'Classique<small>fond uni, très lisible</small>'], ['verre', 'Verre<small>transparent, reflets</small>']], state.style)}<div class="swatches" role="group" aria-label="Couleur de l’appli">${Object.entries(L.ACCENTS).map(([k, [name, c]]) => `<button data-act="accent" data-v="${k}" aria-pressed="${state.accent === k}"><i style="background:${c}"></i>${name}</button>`).join('')}</div></section>
     ${state.profile ? `<section class="card"><h2>Programme</h2>${daysChoice('set-days', state.profile.days)}<p class="fine">${cap(SPLITS[state.profile.days].days)}.</p>
       ${choice('Objectif', 'set-goal', Object.entries(GOALS).map(([k, g]) => [k, g.name]), L.profileOf(state).goal).replace('class="choice"', 'class="choice wrap half"')}<p class="fine">${cap(GOALS[L.profileOf(state).goal].hint)}.</p>
       ${levelChoice('set-level', state.profile.level)}
@@ -693,6 +695,7 @@ const actions = {
     ui.day = null; save(); render();
   },
   'toggle-options': () => { ui.options = !ui.options; render(); },
+  'set-style': (b) => { state.style = b.dataset.v; applyAccent(); save(); render(); },
   accent: (b) => { state.accent = b.dataset.v; applyAccent(); save(); render(); $(`[data-act="accent"][data-v="${state.accent}"]`).focus({ preventScroll: true }); },
   'add-note': (b) => { ui.note = b.dataset.v; render(); $('.memo textarea').focus(); },
   'toggle-map': () => { ui.map = !ui.map; render(); },
