@@ -123,10 +123,12 @@ function homeView() {
     <section class="card phase"><div><b>Phase ${PHASES[p.phase].name}</b><span>semaine ${p.week} sur ${PHASES[p.phase].weeks}</span></div>
       <div class="phases" role="img" aria-label="Cycle ${p.cycle}, phase ${p.phase + 1} sur ${PHASES.length}">${PHASES.map((_, i) => `<i><b style="width:${i < p.phase ? 100 : i > p.phase ? 0 : (p.week / PHASES[p.phase].weeks) * 100}%"></b></i>`).join('')}</div>
       <p class="fine">${GOALS[p.goal].name}. ${cap(PHASES[p.phase].goal)}. <button class="link inline" data-act="program">Voir la progression</button></p>
-      <div class="week"><span>Cette semaine</span>${week.done.map((k) => plate(k, 'past')).join('')}${week.left.map((k) => plate(k, 'todo')).join('')}<small>${week.done.length} sur ${days}</small></div></section>
+      <div class="week"><span>Cette semaine</span>${week.done.map((k) => plate(k, 'past')).join('')}${week.left.map((k) => plate(k, 'todo')).join('')}<small>${week.done.length} sur ${days}</small></div>
+      ${week.late.length ? `<p class="fine">${week.late.length > 1 ? 'Reportées' : 'Reportée'} de la semaine dernière : ${week.late.map((k) => WORKOUTS[k].name).join(', ')}. ${week.late.length > 1 ? 'Elles passent' : 'Elle passe'} en premier, les autres se décalent.</p>` : ''}</section>
     ${L.needsRest(state.sessions, w, new Date()) ? '<p class="note">Tu as travaillé les mêmes muscles hier ou aujourd’hui. Laisse-leur un jour de repos, ou fais des étirements.</p>' : ''}
     ${light ? '<p class="note">Tes deux dernières séances étaient dures : celle-ci est allégée à 2 séries par exercice.</p>' : ''}
     ${recovery ? '<p class="note">Semaine légère : charges réduites d’environ 20 % et 2 séries par exercice. C’est voulu, garde de la marge.</p>' : ''}
+    ${daysChoice('set-days', days)}
     ${choice('Où ?', 'place', [['salle', 'En salle'], ['maison', 'Maison, tapis']], state.place)}
     ${choice('Combien de temps ?', 'minutes', [[45, '45 min'], [60, '1 h'], [90, '1 h 30']], state.minutes)}
     <fieldset class="toggles"><legend>Options</legend>
@@ -189,7 +191,7 @@ function openProgram() {
     ${PHASES.map((x, i) => `<h3>${i + 1}. ${x.name}${i === p.phase ? ' (en cours)' : ''}</h3><p>${plural(x.weeks, 'semaine')}. ${cap(x.goal)}.${GOALS[p.goal].reps[i] ? ` Grands exercices : ${GOALS[p.goal].reps[i][0].join(' à ')} répétitions. Autres : ${GOALS[p.goal].reps[i][1].join(' à ')}.` : ''}</p>`).join('')}
     <h3>Cycle suivant</h3><p>Une partie des exercices change, avec des charges reprises de tes résultats.</p>
     <h3>D’une séance à l’autre</h3><p>Tu gagnes des répétitions, puis la charge augmente quand toutes les séries atteignent le maximum. Ton ressenti accélère ou ralentit la hausse. Après 4 séances sans progrès sur un exercice, l’appli le remplace pendant environ 3 semaines. À la maison, tu passes à une variante plus difficile.</p>
-    <p class="fine">Les semaines avancent avec tes séances : si tu en manques, tu reprends où tu en étais.</p>`;
+    <p class="fine">Une séance manquée glisse sur la semaine suivante : elle passe en premier et les autres se décalent. Aucune n’est perdue.</p>`;
   picker.showModal();
 }
 
@@ -229,6 +231,7 @@ function cardioBlock() {
     <button class="ex-head" data-act="open" data-i="cardio" aria-expanded="${open}"><span>Cardio, ${item.minutes} min</span><span class="dots" aria-label="${item.done ? 'fait' : 'à faire'}"><i class="${item.done ? 'on' : ''}"></i></span></button>
     ${open ? `${draw(c)}<h3>${c.name}</h3><p class="tip-text">${c.tip} Tu dois pouvoir encore parler : garde des jambes pour la suite.</p>
       <button class="primary" data-act="tick" data-kind="cardio" data-j="0" aria-pressed="${item.done}">${item.done ? 'Fait, annuler' : 'Cardio fait'}</button>
+      ${item.done ? '' : '<div class="row"><button class="link" data-act="skip-cardio">Passer aujourd’hui</button><button class="link" data-act="drop-cardio">Ne plus proposer</button></div>'}
       ${others.length ? `<div class="row wrap">${others.map((x) => `<button class="link" data-act="set-cardio" data-v="${x.id}">${x.name}</button>`).join('')}</div>` : ''}` : ''}</section>`;
 }
 const HOLD = 'Tiens environ 6 respirations lentes. Tu dois sentir une tension, jamais une douleur.';
@@ -509,6 +512,8 @@ const actions = {
     state.active = { type: 'stretch', start: new Date().toISOString(), minutes, stretches: L.stretchesFor(L.ALL_GROUPS, minutes, L.profileOf(state).pains).map((x) => ({ ...x, done: false })) };
     save(); render(true);
   },
+  'skip-cardio': () => { state.active.cardio = []; ui.open = firstOpen(state.active); save(); render(); },
+  'drop-cardio': () => { state.cardio = false; actions['skip-cardio'](); toast('Cardio retiré. Tu peux le remettre dans les options, sur l’accueil.'); },
   'set-cardio': (b) => { state.cardioId = b.dataset.v; state.active.cardio[0].id = b.dataset.v; save(); render(); },
   tick: (b) => {
     const list = state.active[b.dataset.kind], item = list[b.dataset.j];

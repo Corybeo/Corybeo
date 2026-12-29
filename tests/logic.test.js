@@ -144,7 +144,7 @@ test('rotation et semaine', () => {
   assert.equal(L.nextWorkout(s, 3), 'C');
   assert.equal(L.nextWorkout(s, 2), 'A');
   assert.equal(L.nextWorkout(s, 4), 'H1'); // changement de rythme
-  assert.deepEqual(L.weekPlan(s, 3, now), { done: ['A', 'B'], left: ['C'] });
+  assert.deepEqual(L.weekPlan(s, 3, now), { done: ['A', 'B'], left: ['C'], late: [] });
   assert.deepEqual(L.weekPlan([], 4, now).left, ['H1', 'B1', 'H2', 'B2']);
   assert.ok(!L.needsRest(s, 'C', now));
   const y = [sess(at(2026, 6, 11), 'H1', 'curl', [5, 8])];
@@ -338,4 +338,19 @@ test('câbles et barre : présents dans chaque programme, matériel bien nommé'
   const name = (id) => L.toolOf(L.exercise(id));
   assert.deepEqual(['face-pull', 'sdt', 'curl', 'presse', 'tractions', 'm-pompes'].map(name), ['Câbles', 'Barre', 'Haltères', 'Machine', 'Barre fixe', 'Poids du corps']);
   assert.ok(L.alternatives('tirage-v').some((e) => e.id === 'tractions'));
+});
+
+test('séance manquée : elle glisse sur la semaine suivante, rien ne se perd', () => {
+  const s = (d, w) => sess(at(2026, 6, d), w, 'presse', [40, 8]); // le 8 juin 2026 est un lundi
+  const two = [s(1, 'A'), s(3, 'B')];
+  assert.deepEqual(L.weekPlan(two, 3, now), { done: [], left: ['C', 'A', 'B'], late: ['C'] });
+  assert.deepEqual(L.weekPlan([...two, s(9, 'C')], 3, now), { done: ['C'], left: ['A', 'B'], late: [] });
+  // Faite dans le désordre : B reste due, puis l'ordre normal reprend.
+  const jump = [s(1, 'A'), s(3, 'C')];
+  assert.equal(L.nextWorkout(jump, 3), 'B');
+  assert.equal(L.nextWorkout([...jump, s(8, 'B')], 3), 'A');
+  assert.deepEqual(L.weekPlan([s(1, 'H1'), s(2, 'B1')], 4, now), { done: [], left: ['H2', 'B2', 'H1', 'B1'], late: ['H2', 'B2'] });
+  // Semaine complète : rien à reporter. Aucune séance encore : rien non plus.
+  assert.deepEqual(L.weekPlan([...two, s(5, 'C')], 3, now).late, []);
+  assert.deepEqual(L.weekPlan([], 3, now).late, []);
 });

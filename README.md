@@ -4,7 +4,7 @@ Appli web de suivi de musculation, pensée pour l'iPhone. Elle s'installe sur l'
 
 - **Programme** : 2 à 4 séances par semaine, de 45 min, 1 h ou 1 h 30. Corps entier à 2 ou 3 séances, haut et bas du corps à 4. Charges de départ estimées d'après le poids et le niveau.
 - **Objectifs** : prise de muscle, perte de poids, force, remise en forme ou souplesse. L'objectif règle les répétitions, les repos, la durée du cardio et la durée des étirements. Poids cible facultatif, par étapes de 10 % au plus.
-- **Cardio** : en premier dans chaque séance (3 à 10 min), sur la machine de son choix. Une option le retire.
+- **Cardio** : en premier dans chaque séance (3 à 10 min), sur la machine de son choix. Une option le retire, et on peut le passer pendant la séance.
 - **Matériel** : haltères, barre, station de câbles, machines et barre fixe. Chaque séance mélange poids libres et machines. Un réglage permet de n'utiliser que des poids libres, et chaque exercice peut être remplacé.
 - **Maison** : séance équivalente sur tapis, qui remplace une séance en salle.
 - **Mobilité et étirements** : avant, après, ou seuls (10, 15 ou 20 min), selon les muscles du jour.
@@ -29,6 +29,8 @@ Un cycle compte 3 phases de 4 semaines puis une semaine légère, avancées en s
 Deux séances dures de suite : la suivante passe à 2 séries par exercice. À la maison, une variante maîtrisée laisse place à une plus difficile.
 
 Pendant la séance, la charge des séries suivantes se corrige d'après les répétitions faites et, si elle est encore estimée, d'après la réponse « Trop facile / Bien / Trop dur ».
+
+Une séance manquée glisse sur la semaine suivante : elle passe en premier et décale les autres, sans augmenter le nombre de séances de la semaine. Une séance faite dans le désordre ne fait pas perdre celle qui a été sautée.
 
 ## Construction d'une séance
 

@@ -53,21 +53,35 @@ export function parseNumber(text) {
 const chrono = (sessions) => [...sessions].sort((a, b) => a.start.localeCompare(b.start));
 export const lastSession = (sessions) => chrono(sessions).at(-1);
 
-// Séance suivante dans la rotation. Une séance maison compte comme une séance en salle.
-export function nextWorkout(sessions, days = 3) {
-  const { keys } = SPLITS[days];
-  const last = lastSession(sessions);
-  return last ? keys[(keys.indexOf(last.workout) + 1) % keys.length] : keys[0];
+// Séances du tour en cours pas encore faites, dans l'ordre. Une séance sautée reste due tant qu'elle n'est pas faite.
+function pending(done, keys) {
+  let left = [...keys];
+  for (const w of done) {
+    left = left.filter((k) => k !== w);
+    if (!left.length) left = [...keys];
+  }
+  return left;
 }
+const workoutsOf = (sessions) => chrono(sessions).map((s) => s.workout);
 
-// Séances faites cette semaine, puis celles qui restent.
+// Une séance maison compte comme une séance en salle.
+export const nextWorkout = (sessions, days = 3) => pending(workoutsOf(sessions), SPLITS[days].keys)[0];
+
+// Séances faites cette semaine, celles qui restent, et parmi elles celles reportées de la semaine précédente.
+// Le nombre de séances par semaine ne change pas : une séance manquée passe en premier et décale les suivantes.
 export function weekPlan(sessions, days, now) {
-  const start = dayKey(weekStart(now));
-  const done = chrono(sessions).filter((s) => dayKey(weekStart(s.start)) === start).map((s) => s.workout);
   const { keys } = SPLITS[days];
-  const from = keys.indexOf(nextWorkout(sessions, days));
-  const left = Array.from({ length: Math.max(0, days - done.length) }, (_, i) => keys[(from + i) % keys.length]);
-  return { done, left };
+  const plan = (monday) => {
+    const from = dayKey(monday), to = dayKey(addDays(monday, 7));
+    const past = chrono(sessions).filter((s) => dayKey(s.start) < to), done = workoutsOf(past.filter((s) => dayKey(s.start) >= from));
+    const all = workoutsOf(past), left = [];
+    while (done.length + left.length < days) left.push(pending([...all, ...left], keys)[0]);
+    return { done, left };
+  };
+  const monday = weekStart(now), { done, left } = plan(monday);
+  const started = sessions.some((s) => dayKey(s.start) < dayKey(monday));
+  const late = started ? plan(addDays(monday, -7)).left.filter((k) => !done.includes(k) && left.includes(k)) : [];
+  return { done, left, late };
 }
 
 // Même zone travaillée hier ou aujourd'hui ?
