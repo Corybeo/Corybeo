@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXERCISES, WORKOUTS, SPLITS, CHAINS, DURATIONS, STRETCH_MINUTES, STRETCHES, FREE, VARIATIONS, MOBILITY } from '../program.js';
+import { EXERCISES, WORKOUTS, SPLITS, CHAINS, DURATIONS, STRETCH_MINUTES, STRETCHES, FREE, VARIATIONS, MOBILITY, GOALS } from '../program.js';
 import * as L from '../logic.js';
 import { figureOf, figure } from '../figures.js';
 
@@ -89,7 +89,7 @@ test('durée tenue pour chaque séance, niveau, lieu et option', () => {
     let before = 0;
     for (const minutes of DURATIONS) for (const stretch of [STRETCH_MINUTES[minutes], 0]) {
       const { items } = plan({ workout, place, minutes, stretch, profile: { ...me, level } });
-      const est = L.estimateMinutes(items, stretch), sets = items.reduce((t, p) => t + p.sets, 0);
+      const est = L.estimateMinutes(items, stretch, me), sets = items.reduce((t, p) => t + p.sets, 0);
       const id = `${workout} ${place} ${level} ${minutes} ${stretch} -> ${est}`;
       assert.ok(est <= minutes, id);
       assert.ok(items.length >= 4 && sets >= before, id);
@@ -97,6 +97,35 @@ test('durée tenue pour chaque séance, niveau, lieu et option', () => {
       before = stretch ? before : sets;
     }
   }
+});
+
+test('objectifs : durée tenue, et la phase Volume ajoute vraiment des séries', () => {
+  for (const goal of Object.keys(GOALS)) for (const days of [2, 3, 4]) for (const minutes of DURATIONS) {
+    const count = (phase) => SPLITS[days].keys.reduce((t, workout) => {
+      const stretch = L.stretchMinutesFor(minutes, goal), cardio = L.cardioMinutesFor(minutes, goal);
+      const profile = { ...me, goal, phase }, { items } = plan({ workout, minutes, stretch, cardio, profile });
+      const est = L.estimateMinutes(items, stretch + cardio, profile);
+      assert.ok(est <= minutes && items.length >= 4, `${goal} ${workout} ${minutes} ${est}`);
+      return t + items.reduce((n, p) => n + p.sets, 0);
+    }, 0);
+    assert.ok(count(1) > count(0), `${goal} ${days} ${minutes} : ${count(0)} -> ${count(1)}`);
+  }
+});
+
+test('objectifs : répétitions, changement et conseils de poids', () => {
+  assert.equal(L.inPhase('presse', 2, 'force').max, 8);
+  const s = [{ ...one('presse', 'bien', [100, 11], [100, 11]), phase: 2, goal: 'muscle' }];
+  assert.equal(L.suggest(s, 'presse', { ...me, phase: 2, goal: 'force' }, now).kind, 'phase');
+  const w = (a, b) => ({ '2026-06-01': a, '2026-06-22': b });
+  assert.equal(L.weightAdvice({ '2026-06-01': 80 }, 'perte'), 'soon');
+  assert.equal(L.weightAdvice(w(80, 76), 'perte'), 'loss-fast');
+  assert.equal(L.weightAdvice(w(80, 79), 'perte'), 'loss-ok');
+  assert.equal(L.weightAdvice(w(80, 80), 'muscle'), 'gain-flat');
+  assert.equal(L.weightAdvice(w(80, 81), 'muscle'), 'gain-ok');
+  assert.equal(L.weightAdvice(w(80, 81), 'forme'), null);
+  assert.equal(L.weightAdvice(w(80, 80), 'perte', 80), null); // cible atteinte : plus de conseil de perte
+  assert.equal(L.targetError(80, 74, 'perte'), null);
+  for (const [k, g] of [[82, 'perte'], [70, 'perte'], [78, 'muscle'], [NaN, 'muscle']]) assert.ok(L.targetError(80, k, g));
 });
 
 test('charges de départ selon poids et niveau', () => {
@@ -194,7 +223,7 @@ test('sauvegarde : aller-retour et rejet', () => {
   const back = L.readBackup(JSON.parse(JSON.stringify(st)));
   assert.deepEqual(back.sessions[0].entries, st.sessions[0].entries);
   assert.deepEqual(back.weights, st.weights);
-  assert.deepEqual([back.profile, back.stretches], [st.profile, st.stretches]);
+  assert.deepEqual([back.profile, back.stretches], [{ ...me, goal: 'muscle', target: null }, st.stretches]);
   assert.deepEqual([back.sessions[1].place, back.sessions[1].feel], ['maison', 'dur']);
   assert.equal(L.profileOf({ ...back, weights: { '2026-06-01': 70, '2026-06-09': 72 } }).kg, 72);
   const broken = (f) => { const c = structuredClone(st); f(c); return () => L.readBackup(c); };

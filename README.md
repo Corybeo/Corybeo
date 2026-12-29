@@ -3,6 +3,7 @@
 Appli web de suivi de musculation, pensée pour l'iPhone. Elle s'installe sur l'écran d'accueil, marche sans réseau et garde les données sur le téléphone.
 
 - **Programme** : 2 à 4 séances par semaine, de 45 min, 1 h ou 1 h 30. Corps entier à 2 ou 3 séances, haut et bas du corps à 4. Charges de départ estimées d'après le poids et le niveau.
+- **Objectifs** : prise de muscle, perte de poids, force, remise en forme ou souplesse. L'objectif règle les répétitions, les repos, le cardio conseillé et la durée des étirements. Poids cible facultatif, par étapes de 10 % au plus.
 - **Matériel** : chaque séance mélange poids libres et machines. Un réglage permet de n'utiliser que des poids libres, et chaque exercice peut être remplacé.
 - **Maison** : séance équivalente sur tapis, qui remplace une séance en salle.
 - **Mobilité et étirements** : avant, après, ou seuls (10, 15 ou 20 min), selon les muscles du jour.
@@ -11,7 +12,7 @@ Appli web de suivi de musculation, pensée pour l'iPhone. Elle s'installe sur l'
 
 ## Progression
 
-Un cycle compte 3 phases de 4 semaines, avancées en séances faites : Bases (séries longues), Volume (plus de séries), Force (plus lourd). Un cycle sur deux, une partie des exercices change.
+Un cycle compte 3 phases de 4 semaines, avancées en séances faites : Bases (séries longues), Volume (plus de séries, repos plus courts), Force (plus lourd). Un cycle sur deux, une partie des exercices change.
 
 | Dernière séance sur l'exercice | Suggestion |
 |---|---|

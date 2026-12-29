@@ -185,3 +185,10 @@ dialog .pick { margin-top: 0; } .pick[aria-current] { color: var(--accent); }
 .check[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--dark); }
 .cal .soft { position: relative; } .cal .soft::after { content: ''; position: absolute; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
 .legend .s { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+
+.goals { border: 0; padding: 0; display: grid; gap: 6px; } .goals legend { font-weight: 600; margin-bottom: 8px; }
+.goals button { min-height: 52px; padding: 8px 14px; border-radius: 12px; background: var(--card); text-align: left; font-weight: 600; }
+.card .goals button { background: var(--raise); }
+.goals small { display: block; font-size: 13px; } .goals button[aria-pressed=true] { background: var(--ink); color: var(--bg); } .goals [aria-pressed=true] small { color: #4a4d54; }
+.plan .cardio { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; }
+.target { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; }

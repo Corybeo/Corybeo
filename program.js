@@ -157,13 +157,31 @@ export const FREE = {
 };
 
 // ---------- Évolution : un cycle = 3 phases de 4 semaines ----------
-// Moins de répétitions d'une phase à l'autre, donc des charges plus lourdes.
+// time = minutes par série, repos compris [grands exercices, autres, maison].
+// La phase Volume raccourcit les repos : plus de séries tiennent dans le même temps.
 export const PHASE_WEEKS = 4;
 export const PHASES = [
-  { name: 'Bases', goal: 'apprendre les gestes, séries longues', compound: [10, 15], other: [12, 15], extraSet: false },
-  { name: 'Volume', goal: 'plus de séries pour prendre du muscle', compound: [8, 12], other: [10, 15], extraSet: true },
-  { name: 'Force', goal: 'moins de répétitions, plus lourd', compound: [6, 10], other: [10, 12], extraSet: true },
+  { name: 'Bases', goal: 'apprendre les gestes, séries longues', rest: 'environ 2 min de repos', time: [2.5, 2, 2], extraSet: false },
+  { name: 'Volume', goal: 'plus de séries, repos plus courts', rest: 'environ 1 min 15 de repos', time: [1.9, 1.6, 1.6], extraSet: true },
+  { name: 'Force', goal: 'moins de répétitions, plus lourd', rest: 'environ 2 min de repos', time: [2.5, 2, 2], extraSet: true },
 ];
+
+// ---------- Objectifs ----------
+// reps = répétitions par phase, [grands exercices, autres]. cardio = minutes en fin de séance.
+const CLASSIC = [[[10, 15], [12, 15]], [[8, 12], [10, 15]], [[6, 10], [10, 12]]];
+const GENTLE = [[[12, 15], [12, 15]], [[10, 15], [10, 15]], [[8, 12], [10, 12]]];
+export const GOALS = {
+  muscle: { name: 'Prise de muscle', hint: 'plus de volume, poids qui monte doucement', reps: CLASSIC, cardio: 0,
+    advice: 'Vise une hausse lente du poids. Mange assez, avec des protéines à chaque repas.' },
+  perte: { name: 'Perte de poids', hint: 'garder le muscle, ajouter du cardio', reps: CLASSIC, cardio: 10,
+    advice: 'La muscu aide à garder ton muscle, la perte vient surtout de l’alimentation. Marche aussi les jours sans séance.' },
+  force: { name: 'Force', hint: 'charges lourdes, repos longs', reps: [[[8, 12], [10, 15]], [[6, 10], [8, 12]], [[5, 8], [8, 12]]], cardio: 0, extraRest: 0.5,
+    advice: 'Prends tout ton repos entre les séries et garde un geste propre avant d’ajouter du poids.' },
+  forme: { name: 'Remise en forme', hint: 'séances simples et cardio', reps: GENTLE, cardio: 10,
+    advice: 'Repère de l’OMS : 150 min d’activité modérée par semaine, la marche rapide compte.' },
+  souplesse: { name: 'Souplesse', hint: 'étirements plus longs', reps: GENTLE, cardio: 0, stretch: 2,
+    advice: 'La régularité compte plus que l’intensité : ajoute des étirements seuls les jours de repos.' },
+};
 // Un cycle sur deux, ces exercices changent pour continuer à progresser.
 export const VARIATIONS = {
   presse: 'squat', goblet: 'fentes', fentes: 'goblet', 'leg-ext': 'fentes', 'dev-couche-h': 'dev-incline', 'dev-couche': 'dev-incline', 'dev-incline': 'dev-couche',

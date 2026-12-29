@@ -14,8 +14,8 @@ function ticks(lo, hi) {
 }
 
 // points : [{ date, line, dot? }]. `dot` = valeur brute affichée en gris derrière la courbe.
-export function lineChart(points, label, unit) {
-  const values = points.flatMap((p) => (p.dot === undefined ? [p.line] : [p.line, p.dot]));
+export function lineChart(points, label, unit, target = null) {
+  const values = points.flatMap((p) => (p.dot === undefined ? [p.line] : [p.line, p.dot])).concat(target ?? []);
   const ys = ticks(Math.min(...values), Math.max(...values));
   const t0 = +new Date(points[0].date), t1 = +new Date(points.at(-1).date);
   const x = (d) => (t1 === t0 ? (L + W - R) / 2 : L + ((+new Date(d) - t0) / (t1 - t0)) * (W - L - R));
@@ -28,6 +28,7 @@ export function lineChart(points, label, unit) {
       ${ys.map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${num(v)}</text>`).join('')}
       <text x="${t1 === t0 ? x(t0) : L}" y="${H - 6}" text-anchor="${t1 === t0 ? 'middle' : 'start'}">${short(t0)}</text>
       ${t1 === t0 ? '' : `<text x="${W - R}" y="${H - 6}" text-anchor="end">${short(t1)}</text>`}
+      ${target === null ? '' : `<line class="target" x1="${L}" x2="${W - R}" y1="${y(target)}" y2="${y(target)}"/><text x="${L + 4}" y="${y(target) + (y(target) < T + 12 ? 14 : -5)}">Cible ${num(target)}</text>`}
       ${points.map((p) => (p.dot === undefined ? '' : `<circle class="raw" cx="${x(p.date)}" cy="${y(p.dot)}" r="3"/>`)).join('')}
       <polyline class="line" points="${xy.join(' ')}"/>
       <circle class="end" cx="${x(last.date)}" cy="${y(last.line)}" r="5"/>

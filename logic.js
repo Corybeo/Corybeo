@@ -1,15 +1,15 @@
 // Calculs purs, sans accès à la page : testés dans tests/logic.test.js.
-import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, VARIATIONS, PHASES, PHASE_WEEKS, DURATIONS, MOBILITY, STRETCHES } from './program.js';
+import { EXERCISES, WORKOUTS, SPLITS, LEVELS, BARBELL, CHAINS, FREE, VARIATIONS, PHASES, PHASE_WEEKS, GOALS, DURATIONS, STRETCH_MINUTES, MOBILITY, STRETCHES } from './program.js';
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId.get(id);
 export const gearOf = (e) => (e.home ? 'corps' : FREE[e.id] ? 'machine' : 'libre');
 
 // Le même exercice avec la fourchette de répétitions de la phase. À la maison, c'est la variante qui évolue.
-export function inPhase(id, phase = 1) {
+export function inPhase(id, phase = 1, goal = 'muscle') {
   const e = exercise(id);
   if (e.home) return e;
-  const [min, max] = PHASES[phase][e.compound ? 'compound' : 'other'];
+  const [min, max] = GOALS[goal].reps[phase][e.compound ? 0 : 1];
   return { ...e, min, max };
 }
 
@@ -81,7 +81,7 @@ export function needsLight(sessions) {
 export function historyOf(sessions, ex) {
   return chrono(sessions).flatMap((s) => {
     const sets = s.entries.filter((e) => e.ex === ex).flatMap((e) => e.sets);
-    return sets.length ? [{ start: s.start, feel: s.feel, phase: s.phase, sets }] : [];
+    return sets.length ? [{ start: s.start, feel: s.feel, phase: s.phase, goal: s.goal, sets }] : [];
   });
 }
 
@@ -99,7 +99,7 @@ const tooHard = (h, e) => h.sets.length >= 2 && h.sets.filter((s) => s.r < e.min
 
 // Double progression : on gagne des répétitions, puis on augmente la charge. Le ressenti module la vitesse.
 export function suggest(sessions, ex, profile, now = new Date()) {
-  const e = inPhase(ex, profile.phase);
+  const e = inPhase(ex, profile.phase, profile.goal);
   const past = historyOf(sessions, ex);
   const last = past.at(-1);
   const loaded = e.mode === 'charge';
@@ -119,8 +119,8 @@ export function suggest(sessions, ex, profile, now = new Date()) {
     const step = last.feel === 'dur' ? 0 : last.feel === 'facile' ? 3 * gain : gain;
     return { kind: 'same', weight: 0, reps: Math.max(e.min, least >= e.max ? least + step : Math.min(e.max, least + step)) };
   }
-  // Changement de phase : la charge s'ajuste à la nouvelle fourchette de répétitions.
-  if (last.phase !== undefined && last.phase !== (profile.phase ?? 1) && last.feel !== 'dur') {
+  // Changement de phase ou d'objectif : la charge s'ajuste à la nouvelle fourchette de répétitions.
+  if (last.phase !== undefined && (last.phase !== (profile.phase ?? 1) || (last.goal ?? 'muscle') !== (profile.goal ?? 'muscle')) && last.feel !== 'dur') {
     const max = Math.max(...work.sets.map(oneRepMax));
     const target = Math.floor(max / (1 + (e.min + 3) / 30) / e.step) * e.step; // 3 répétitions de marge
     const weight = round(Math.max(e.floor, Math.min(target, Math.max(top + e.step, top * 1.1))));
@@ -163,10 +163,17 @@ export function suggestHome(sessions, chain, profile, now = new Date()) {
 
 // ---------- Construction d'une séance ----------
 const setup = (e) => (e.home ? 0.5 : 1.5); // installation, en minutes
-const perSet = (e) => (e.home ? 2 : e.compound ? 2.5 : 2); // effort et repos
+const perSet = (e, { phase = 1, goal = 'muscle' } = {}) => {
+  const [big, small, home] = PHASES[phase].time;
+  return e.home ? home : e.compound ? big + (GOALS[goal].extraRest || 0) : small;
+};
 export const WARMUP = 5;
-export const estimateMinutes = (plan, stretch = 0) =>
-  Math.round(plan.reduce((t, p) => t + setup(exercise(p.ex)) + p.sets * perSet(exercise(p.ex)), WARMUP + stretch));
+// extra = minutes d'étirements et de cardio.
+export const estimateMinutes = (plan, extra = 0, profile = undefined) =>
+  Math.round(plan.reduce((t, p) => t + setup(exercise(p.ex)) + p.sets * perSet(exercise(p.ex), profile), WARMUP + extra));
+
+export const stretchMinutesFor = (minutes, goal = 'muscle') => STRETCH_MINUTES[minutes] * (GOALS[goal].stretch || 1);
+export const cardioMinutesFor = (minutes, goal = 'muscle') => (minutes < 60 ? GOALS[goal].cardio / 2 : GOALS[goal].cardio);
 
 // Choisit l'exercice de chaque emplacement : niveau, variation du cycle, poids libres, puis choix personnels.
 export function resolveSlots(workout, { level, cycle = 1 }, gear = 'mixte', swaps = {}) {
@@ -186,7 +193,7 @@ export function resolveSlots(workout, { level, cycle = 1 }, gear = 'mixte', swap
   }).filter((s) => s.ex);
 }
 
-export function buildPlan({ workout, place, minutes, stretch, profile, sessions, gear, swaps, now = new Date() }) {
+export function buildPlan({ workout, place, minutes, stretch, cardio = 0, profile, sessions, gear, swaps, now = new Date() }) {
   const home = place === 'maison';
   const slots = home
     ? WORKOUTS[workout].maison.map((c) => suggestHome(sessions, c, profile, now))
@@ -194,7 +201,7 @@ export function buildPlan({ workout, place, minutes, stretch, profile, sessions,
   const light = needsLight(sessions);
   const maxSets = light ? 2 : home || profile.level > 0 || PHASES[profile.phase ?? 1].extraSet ? 4 : 3;
   const n = slots.length, sets = slots.map((_, i) => (i < 4 ? 2 : 0));
-  const total = () => estimateMinutes(slots.map((s, i) => ({ ex: s.ex, sets: sets[i] })).filter((p) => p.sets), stretch);
+  const total = () => estimateMinutes(slots.map((s, i) => ({ ex: s.ex, sets: sets[i] })).filter((p) => p.sets), stretch + cardio, profile);
 
   // Ordre d'ajout : un 5e exercice, une 3e série pour les premiers, puis un exercice et une série à la fois.
   const steps = [[4, 2], [0, 3], [1, 3], [2, 3], [3, 3]];
@@ -296,6 +303,33 @@ export function smoothWeights(weights) {
 }
 
 const FEELS = ['facile', 'bien', 'dur'];
+// Évolution du poids sur les 2 à 4 dernières semaines, en % du poids par semaine. null si trop peu de pesées.
+export function weightTrend(weights) {
+  const pts = smoothWeights(weights), last = pts.at(-1);
+  const from = pts.find((p) => { const d = last ? daysBetween(p.date, last.date) : 0; return d >= 14 && d <= 28; });
+  if (!from) return null;
+  return ((last.avg - from.avg) / from.avg) * 100 / (daysBetween(from.date, last.date) / 7);
+}
+
+export function weightAdvice(weights, goal, target = null) {
+  const last = smoothWeights(weights).at(-1);
+  if (target && last && (goal === 'perte' ? last.avg <= target : last.avg >= target)) return null; // cible atteinte
+  const t = weightTrend(weights);
+  if (t === null) return goal === 'muscle' || goal === 'perte' ? 'soon' : null;
+  if (goal === 'perte') return t < -1 ? 'loss-fast' : t < -0.1 ? 'loss-ok' : 'loss-flat';
+  if (goal === 'muscle') return t > 0.5 ? 'gain-fast' : t > 0.05 ? 'gain-ok' : 'gain-flat';
+  return null;
+}
+
+// Poids cible : du bon côté, et par étapes de 10 % au plus.
+export function targetError(kg, target, goal) {
+  if (!(target >= 20 && target <= 400)) return 'Indique un poids entre 20 et 400 kg.';
+  if (goal === 'perte' && target >= kg) return 'Pour une perte, la cible doit être sous ton poids actuel.';
+  if (goal === 'muscle' && target <= kg) return 'Pour une prise, la cible doit être au-dessus de ton poids actuel.';
+  if (Math.abs(target - kg) > kg * 0.1 + 1e-9) return `Avance par étapes : au plus 10 % à la fois, soit ${Math.floor(kg * 0.1)} kg.`;
+  return null;
+}
+
 export const emptyState = () => ({
   version: 1, profile: null, sessions: [], weights: {}, stretches: [],
   minutes: 60, place: 'salle', mobility: true, stretch: true, gear: 'mixte', swaps: {},
@@ -305,11 +339,13 @@ export const emptyState = () => ({
 // Le poids du profil suit la dernière pesée.
 export function profileOf(state) {
   const last = Object.keys(state.weights).sort().at(-1);
-  return { ...state.profile, kg: last ? state.weights[last] : state.profile.kg, ...cycleOf(state.sessions) };
+  return { goal: 'muscle', ...state.profile, kg: last ? state.weights[last] : state.profile.kg, ...cycleOf(state.sessions) };
 }
 
 const validProfile = (p) => p && typeof p.kg === 'number' && p.kg >= 20 && p.kg <= 400
-  && Number.isInteger(p.level) && Boolean(LEVELS[p.level]) && Object.hasOwn(SPLITS, p.days);
+  && Number.isInteger(p.level) && Boolean(LEVELS[p.level]) && Object.hasOwn(SPLITS, p.days)
+  && (p.goal === undefined || Object.hasOwn(GOALS, p.goal))
+  && (p.target == null || (typeof p.target === 'number' && p.target >= 20 && p.target <= 400));
 
 // Valide une sauvegarde : renvoie un état propre, ou lève une erreur sans rien modifier.
 export function readBackup(data) {
@@ -334,7 +370,8 @@ export function readBackup(data) {
     return {
       id: `${start}-${i}`, start, end: new Date(s.end).toISOString(), workout: s.workout,
       place: s.place === 'maison' ? 'maison' : 'salle', ...(FEELS.includes(s.feel) && { feel: s.feel }),
-      ...(Object.hasOwn(SPLITS, s.days) && { days: Number(s.days) }), ...(PHASES[s.phase] && { phase: Number(s.phase) }), entries,
+      ...(Object.hasOwn(SPLITS, s.days) && { days: Number(s.days) }), ...(PHASES[s.phase] && { phase: Number(s.phase) }),
+      ...(Object.hasOwn(GOALS, s.goal) && { goal: s.goal }), entries,
     };
   });
   const weights = {};
@@ -350,7 +387,7 @@ export function readBackup(data) {
   const p = data.profile;
   return {
     ...emptyState(), sessions, weights, stretches,
-    profile: p ? { kg: p.kg, level: p.level, days: Number(p.days) } : null,
+    profile: p ? { kg: p.kg, level: p.level, days: Number(p.days), goal: p.goal ?? 'muscle', target: p.target ?? null } : null,
     minutes: DURATIONS.includes(data.minutes) ? data.minutes : 60,
     gear: data.gear === 'libre' ? 'libre' : 'mixte',
     swaps: Object.fromEntries(Object.entries(data.swaps || {}).filter(([a, b]) => exercise(a) && exercise(b)?.mode === 'charge')),
