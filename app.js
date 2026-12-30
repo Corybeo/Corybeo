@@ -187,7 +187,7 @@ const ADVICE = {
   hold: (a, e) => `${e.home ? 'Même variante' : `Garde ${num(a.weight)} kg`} encore une fois : c’était dur, on consolide avant de monter.`,
   same: (a, e) => (e.home ? `Vise ${a.reps}${e.mode === 'temps' ? ' secondes' : ' répétitions'} à chaque série.` : `Garde ${num(a.weight)} kg et vise ${a.reps} répétitions.`),
   down: (a) => `C’était trop lourd la dernière fois : descends à ${num(a.weight)} kg.`,
-  back: (a, e) => (e.home ? 'Plus de trois semaines sans cet exercice : reprends doucement.' : `Plus de trois semaines sans cet exercice : reprends à ${num(a.weight)} kg.`),
+  back: (a, e) => (e.home ? 'Plus de trois semaines de pause : reprends doucement.' : `Plus de trois semaines de pause : reprends à ${num(a.weight)} kg.`),
   deload: (a, e) => (e.home ? `Semaine légère : ${a.reps}${e.mode === 'temps' ? ' secondes' : ' répétitions'} suffisent.` : `Semaine légère : ${num(a.weight)} kg, sans forcer.`),
   stall: (a, e) => (e.home ? 'Tu stagnes depuis 4 séances : repars avec moins de répétitions, en descendant très lentement.' : `Tu stagnes depuis 4 séances : redescends à ${num(a.weight)} kg pour repartir de l’avant.`),
   harder: () => 'Variante précédente maîtrisée : voici la suivante, plus difficile.',

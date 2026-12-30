@@ -460,3 +460,43 @@ test('accueil : prénom nettoyé, phrase différente chaque jour', () => {
   assert.ok(days.every((p, i) => p && p !== days[i + 1]) && new Set(days).size === PHRASES.length);
   assert.equal(L.phraseOf(new Date(2026, 11, 5, 0, 5)), L.phraseOf(new Date(2026, 11, 5, 23, 55)));
 });
+
+test('sur un an : un exercice qui revient par rotation ne perd pas de charge, une vraie pause si', () => {
+  const day = (n) => new Date(2026, 0, 5 + n, 18), p = { ...me, phase: 1 };
+  const s = (n, ex, ...sets) => ({ ...sess(day(n).toISOString(), 'A', ex, ...sets), phase: 1 });
+  const curl = s(0, 'curl', [8, 12], [8, 12]), others = [7, 14, 21, 28].map((n) => s(n, 'presse', [80, 10], [80, 10]));
+  assert.equal(L.suggest([curl, ...others], 'curl', p, day(30)).weight, 8);
+  assert.equal(L.suggest([curl], 'curl', p, day(30)).kind, 'back');
+  assert.equal(L.suggest([curl, s(7, 'presse', [80, 10])], 'curl', p, day(35)).kind, 'back'); // pause au milieu
+  assert.equal(L.suggest([curl, s(30, 'presse', [80, 10])], 'curl', p, day(32)).kind, 'back'); // muscle repris après la pause
+  // Nouvel exercice : les progrès du muscle comptent, dans la limite du double.
+  const start = L.startWeight(L.exercise('squat'), p), carried = L.suggest(others, 'squat', p, day(30));
+  assert.equal(carried.kind, 'first'); assert.ok(carried.weight > start && carried.weight <= start * 2);
+  assert.equal(L.suggest(others, 'curl', p, day(30)).weight, L.startWeight(L.exercise('curl'), p));
+  assert.equal(L.suggest(others, 'squat', p, day(60)).weight, start);
+  // Changement de phase : pas de baisse si les répétitions suffisent déjà.
+  assert.ok(L.suggest([{ ...s(0, 'presse', [80, 10], [80, 10]), phase: 2 }], 'presse', { ...me, phase: 0 }, day(3)).weight >= 80);
+});
+
+test('un an simulé : chaque exercice régulier progresse, pour chaque rythme', () => {
+  for (const o of [{ days: 2 }, { days: 3 }, { days: 4 }, { split: 'ppl' }, { goal: 'force' }, { goal: 'forme' }]) {
+    const sessions = [], profile = { ...me, ...o }, real = (ex, week) => L.startWeight(L.exercise(ex), profile) * (1.6 + 0.02 * week);
+    for (let i = 0; i < 52 * profile.days; i++) {
+      const week = Math.floor(i / profile.days), when = new Date(2026, 0, 5 + week * 7 + (i % profile.days) * 2, 18), c = L.cycleOf(sessions);
+      const workout = L.nextWorkout(sessions, profile.days, o.split);
+      const { items } = L.buildPlan({ workout, place: 'salle', minutes: 60, stretch: 7, profile: { ...profile, ...c }, sessions, now: when });
+      assert.ok(items.every((x) => x.advice.kind !== 'back'), `fausse pause ${JSON.stringify(o)} semaine ${week}`);
+      sessions.push({ id: String(i), start: when.toISOString(), end: when.toISOString(), days: profile.days, phase: c.phase, goal: profile.goal ?? 'muscle', feel: 'bien', workout,
+        entries: items.map((x) => {
+          const e = L.inPhase(x.ex, c.phase, profile.goal), r = Math.floor(30 * (real(x.ex, week) / x.advice.weight - 1)) - 2;
+          return { ex: x.ex, sets: Array.from({ length: x.sets }, () => ({ w: x.advice.weight, r: Math.max(1, Math.min(e.max, r)) })) };
+        }) });
+    }
+    for (const e of EXERCISES) {
+      const h = L.historyOf(sessions, e.id).filter((x) => x.phase !== RECOVERY);
+      if (h.length < 8) continue;
+      const best = (list) => Math.max(...list.flatMap((x) => x.sets.map(L.oneRepMax)));
+      assert.ok(best(h.slice(-3)) >= best(h.slice(0, 2)) * 1.05, `${JSON.stringify(o)} ${e.id}`);
+    }
+  }
+});

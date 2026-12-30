@@ -119,6 +119,27 @@ export function startWeight(e, profile) {
   return round(Math.max(e.floor, Math.floor(raw / e.step + 1e-9) * e.step));
 }
 
+// Exercice jamais fait, mais muscle déjà entraîné : on part des progrès faits sur les autres exercices du même muscle,
+// avec 20 % de prudence. Jamais moins que la charge d'un débutant, jamais plus du double.
+function carriedWeight(sessions, e, profile, now) {
+  const base = (x) => Math.min(profile.kg, 100) * x.ratio * LEVELS[profile.level].factor;
+  const ratios = EXERCISES.filter((x) => x.group === e.group && x.id !== e.id && x.mode === 'charge').flatMap((x) => {
+    const last = training(historyOf(sessions, x.id)).at(-1);
+    if (!last || daysBetween(last.start, now) > 60) return [];
+    const w = workingWeight(last.sets), r = Math.min(...last.sets.filter((s) => s.w === w).map((s) => s.r));
+    return [oneRepMax({ w, r }) / oneRepMax({ w: Math.max(base(x), x.floor), r: 12 })];
+  }).sort((a, b) => a - b);
+  const start = startWeight(e, profile);
+  if (!ratios.length || pausedSince(sessions, lastSession(sessions).start, now)) return start;
+  const k = Math.min(2, ratios[(ratios.length - 1) >> 1] * 0.8);
+  return Math.max(start, round(Math.floor((base(e) * k) / e.step + 1e-9) * e.step));
+}
+// Vraie pause : plus de 21 jours sans aucune séance depuis cette date. Un exercice qui revient par rotation n'en est pas une.
+function pausedSince(sessions, start, now) {
+  const dates = [...chrono(sessions).map((s) => s.start).filter((d) => d >= start), now];
+  return dates.some((d, i) => i && daysBetween(dates[i - 1], d) > 21);
+}
+
 const atMax = (h, e) => h.sets.length >= 2 && h.sets.every((s) => s.r >= e.max);
 const tooHard = (h, e) => h.sets.length >= 2 && h.sets.filter((s) => s.r < e.min).length > h.sets.length / 2;
 
@@ -143,7 +164,7 @@ export function suggest(sessions, ex, profile, now = new Date()) {
   const all = historyOf(sessions, ex), past = training(all);
   const last = past.at(-1);
   const loaded = e.mode === 'charge';
-  if (!last) return { kind: 'first', weight: loaded ? startWeight(e, profile) : 0, reps: e.min };
+  if (!last) return { kind: 'first', weight: loaded ? carriedWeight(sessions, e, profile, now) : 0, reps: e.min };
 
   const top = workingWeight(last.sets);
   if (profile.phase === RECOVERY) {
@@ -156,7 +177,7 @@ export function suggest(sessions, ex, profile, now = new Date()) {
   const gain = e.mode === 'temps' ? 5 : 1;
   const same = (reps) => ({ kind: 'same', weight: top, reps });
 
-  if (daysBetween(all.at(-1).start, now) > 21) return { kind: 'back', weight: loaded ? lower(top, e) : 0, reps: e.min };
+  if (pausedSince(sessions, all.at(-1).start, now)) return { kind: 'back', weight: loaded ? lower(top, e) : 0, reps: e.min };
   if (!loaded) {
     // Dernière variante maîtrisée : les répétitions continuent de monter.
     if (stalled(past) && least < e.max) return { kind: 'stall', weight: 0, reps: e.min };
@@ -167,7 +188,8 @@ export function suggest(sessions, ex, profile, now = new Date()) {
   if (last.phase !== undefined && (last.phase !== (profile.phase ?? 1) || (last.goal ?? 'muscle') !== (profile.goal ?? 'muscle')) && last.feel !== 'dur') {
     const max = Math.max(...work.sets.map(oneRepMax));
     const target = Math.floor(max / (1 + (e.min + 3) / 30) / e.step) * e.step; // 3 répétitions de marge
-    const weight = round(Math.max(e.floor, Math.min(target, Math.max(top + e.step, top * 1.1))));
+    // Déjà assez de répétitions pour la nouvelle fourchette : on ne descend pas.
+    const weight = round(Math.max(e.floor, least >= e.min ? top : 0, Math.min(target, Math.max(top + e.step, top * 1.1))));
     if (weight !== top) return { kind: 'phase', weight, reps: e.min };
   }
   if (tooHard(work, e)) {
@@ -199,7 +221,7 @@ export function suggestHome(sessions, chain, profile, now = new Date()) {
   }
   const past = training(historyOf(sessions, last)), h = past.at(-1), e = exercise(last), i = list.indexOf(last);
   if (!h || profile.phase === RECOVERY) return { ex: last, advice: suggest(sessions, last, profile, now) };
-  const recent = daysBetween(h.start, now) <= 21;
+  const recent = !pausedSince(sessions, h.start, now);
   if (recent && atMax(h, e) && i < list.length - 1) {
     if (h.feel === 'dur' && !(past.at(-2) && atMax(past.at(-2), e))) return { ex: last, advice: { kind: 'hold', weight: 0, reps: e.max } };
     return { ex: list[i + 1], advice: { kind: 'harder', weight: 0, reps: exercise(list[i + 1]).min } };

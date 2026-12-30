@@ -28,8 +28,9 @@ Un cycle compte 3 phases de 4 semaines puis une semaine légère, avancées en s
 | Pareil, mais séance dure | Même charge une fois, puis un palier de plus |
 | Séance facile, sans être au maximum | Un palier de plus s'il représente 15 % ou moins |
 | Plus de la moitié des séries sous le minimum | Environ 10 % de moins |
-| Changement de phase | Charge recalculée pour la nouvelle fourchette de répétitions |
-| Plus de 21 jours sans l'exercice | Environ 10 % de moins |
+| Changement de phase | Charge recalculée pour la nouvelle fourchette, sans baisse si les répétitions suffisent déjà |
+| Plus de 21 jours sans aucune séance | Environ 10 % de moins. Un exercice qui revient par rotation garde sa charge |
+| Exercice jamais fait, muscle déjà entraîné | Charge estimée d'après les progrès du muscle, avec 20 % de prudence |
 | Quatre séances sans progrès | Autre variante pendant environ 3 semaines, ou 10 % de moins si l'exercice est imposé |
 | Autres cas | Même charge, une répétition de plus |
 
