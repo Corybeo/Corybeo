@@ -500,3 +500,16 @@ test('un an simulé : chaque exercice régulier progresse, pour chaque rythme', 
     }
   }
 });
+
+test('peu d’exercices à apprendre : un seul par petit muscle pendant un cycle, un autre au suivant', () => {
+  for (const days of [2, 3, 4]) for (const level of [0, 1]) {
+    const small = (cycle) => {
+      const m = {};
+      for (const w of SPLITS[days].keys) for (const { ex } of L.resolveSlots(w, { level, cycle })) (m[L.exercise(ex).group] ??= new Set()).add(ex);
+      return m;
+    };
+    const one = small(1), two = small(2);
+    for (const g of ['Biceps', 'Triceps', 'Mollets', ...(days < 4 ? ['Abdos'] : ['Abdos', 'Adducteurs'])]) assert.equal(one[g].size, 1, `${days} ${level} ${g} ${[...one[g]]}`);
+    for (const g of ['Biceps', 'Triceps', 'Abdos']) assert.notDeepEqual([...one[g]], [...two[g]], g);
+  }
+});

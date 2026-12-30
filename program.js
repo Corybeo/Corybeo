@@ -128,28 +128,30 @@ export const CHAINS = {
 
 // Chaque séance en salle mélange poids libres et machines (moitié de poids libres au moins).
 // L'ordre compte : une séance courte garde les premiers exercices.
+// Les petits exercices (à partir du 5e) sont les mêmes d'une séance à l'autre : on les apprend vite et on y progresse.
+// La variété vient du cycle suivant, avec VARIATIONS.
 // maison = suites de variantes (CHAINS) qui travaillent les mêmes zones.
 export const WORKOUTS = {
   A: { name: 'Corps entier A', zone: 'tout',
     salle: ['goblet', 'dev-couche-h', 'tirage-v', 'leg-curl', 'elev-lat', 'crunch-m', 'curl', 'triceps-poulie'],
     maison: ['squat', 'pompes', 'dos', 'pont', 'abdos', 'epaules', 'mollets', 'planche'] },
   B: { name: 'Corps entier B', zone: 'tout',
-    salle: ['rdl', 'dev-epaules-h', 'rowing-p', 'leg-ext', 'ecarte-h', 'mollets-h', 'curl-marteau', 'crunch-p'],
+    salle: ['rdl', 'dev-epaules-h', 'rowing-p', 'leg-ext', 'mollets-h', 'curl', 'triceps-poulie', 'crunch-m'],
     maison: ['fentes', 'epaules', 'dos', 'ischios', 'pompes', 'lateral', 'mollets', 'triceps'] },
   C: { name: 'Corps entier C', zone: 'tout',
-    salle: ['presse', 'dev-incline', 'rowing-h', 'hip-thrust', 'elev-lat-p', 'triceps-front', 'curl-b', 'rotation-p'],
+    salle: ['presse', 'dev-incline', 'rowing-h', 'hip-thrust', 'elev-lat', 'triceps-poulie', 'curl', 'crunch-m'],
     maison: ['squat', 'pompes', 'dos', 'pont', 'lateral', 'triceps', 'fentes', 'planche'] },
   H1: { name: 'Haut du corps 1', zone: 'haut',
-    salle: ['dev-couche-h', 'tirage-v', 'dev-epaules-h', 'rowing-h', 'ecarte-p', 'curl', 'triceps-poulie', 'face-pull'],
+    salle: ['dev-couche-h', 'tirage-v', 'dev-epaules-h', 'rowing-h', 'elev-lat', 'curl', 'triceps-poulie', 'face-pull'],
     maison: ['pompes', 'dos', 'epaules', 'planche', 'triceps', 'abdos'] },
   B1: { name: 'Bas du corps 1', zone: 'bas',
     salle: ['goblet', 'rdl', 'leg-ext', 'leg-curl', 'mollets-h', 'crunch-m', 'fentes-lat', 'adducteurs'],
     maison: ['squat', 'pont', 'fentes', 'mollets', 'abdos', 'ischios', 'lateral'] },
   H2: { name: 'Haut du corps 2', zone: 'haut',
-    salle: ['dev-incline', 'rowing-b', 'chest-press', 'rowing-p', 'elev-lat-p', 'curl-b', 'triceps-front', 'oiseau-h'],
+    salle: ['dev-incline', 'rowing-b', 'chest-press', 'rowing-p', 'elev-lat', 'curl', 'triceps-poulie', 'face-pull'],
     maison: ['epaules', 'dos', 'pompes', 'lateral', 'triceps', 'planche'] },
   B2: { name: 'Bas du corps 2', zone: 'bas',
-    salle: ['presse', 'hip-thrust-b', 'fentes', 'leg-curl', 'mollets-h', 'crunch-p', 'squat-sumo', 'kickback-p'],
+    salle: ['presse', 'hip-thrust-b', 'fentes', 'leg-curl', 'mollets-h', 'crunch-m', 'fentes-lat', 'adducteurs'],
     maison: ['fentes', 'ischios', 'squat', 'mollets', 'planche', 'pont', 'abdos'] },
 };
 

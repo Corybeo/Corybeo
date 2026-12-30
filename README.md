@@ -43,6 +43,7 @@ Une séance manquée glisse sur la semaine suivante : elle passe en premier et d
 ## Construction d'une séance
 
 - Les 4 premiers exercices sont fixes. Les suivants tournent : le muscle travaillé il y a le plus longtemps passe d'abord.
+- Un petit muscle garde le même exercice pendant tout un cycle, d'une séance à l'autre. La variété vient du cycle suivant (`VARIATIONS`).
 - Une zone prioritaire (réglage) reçoit plus de séries, dans le même temps.
 - Les douleurs déclarées (dos, épaules, genoux) écartent les exercices listés dans `PAINS`. Cette liste est un choix prudent, pas un avis médical.
 - Option : enchaîner par deux les petits exercices de muscles différents.
