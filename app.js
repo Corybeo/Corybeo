@@ -70,7 +70,7 @@ function applyAccent() {
   const c = (L.ACCENTS[state.accent] || L.ACCENTS.jaune)[1];
   for (const [k, v] of Object.entries({ accent: c, press: L.mix(c, '#000000', 0.88), tint: L.mix(c, '#17191D', 0.17), low: L.mix(c, '#17191D', 0.42), mid: L.mix(c, '#17191D', 0.7) })) document.documentElement.style.setProperty(`--${k}`, v);
   document.documentElement.style.setProperty('--rgb', [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(' '));
-  document.documentElement.dataset.style = state.style === 'verre' ? 'verre' : 'classique';
+  document.documentElement.dataset.style = L.STYLES.includes(state.style) ? state.style : 'classique';
 }
 
 let shownOpen = null, shownDay = null;
@@ -547,7 +547,7 @@ function settingsView() {
   const swaps = Object.keys(state.swaps).length;
   return `<h1>Réglages</h1>
     <section class="card"><label class="field">Ton prénom<input data-change="name" autocomplete="given-name" enterkeyhint="done" maxlength="${L.NAME_MAX}" value="${esc(state.name)}"></label><p class="fine">Affiché sur l’accueil. Il reste sur ce téléphone.</p></section>
-    <section class="card"><h2>Apparence</h2>${choice('Style', 'set-style', [['classique', 'Classique<small>fond uni, très lisible</small>'], ['verre', 'Verre<small>transparent, reflets</small>']], state.style)}<div class="swatches" role="group" aria-label="Couleur de l’appli">${Object.entries(L.ACCENTS).map(([k, [name, c]]) => `<button data-act="accent" data-v="${k}" aria-pressed="${state.accent === k}"><i style="background:${c}"></i>${name}</button>`).join('')}</div></section>
+    <section class="card"><h2>Apparence</h2>${choice('Style', 'set-style', [['classique', 'Classique<small>fond uni</small>'], ['verre', 'Verre<small>reflets</small>'], ['riviera', 'Riviera<small>soir d’été</small>']], state.style)}<div class="swatches" role="group" aria-label="Couleur de l’appli">${Object.entries(L.ACCENTS).map(([k, [name, c]]) => `<button data-act="accent" data-v="${k}" aria-pressed="${state.accent === k}"><i style="background:${c}"></i>${name}</button>`).join('')}</div></section>
     ${state.profile ? `<section class="card"><h2>Programme</h2>${daysChoice('set-days', state.profile.days)}<p class="fine">${cap(SPLITS[state.profile.days].days)}.</p>
       ${choice('Répartition', 'set-split', [['', 'Recommandé<small>chaque muscle revient souvent</small>'], ['ppl', 'Push Pull Legs<small>une zone par séance</small>']], state.profile.split ?? '')}
       <p class="fine">${state.profile.split !== 'ppl' ? `${state.profile.days === 4 ? 'Haut du corps et bas du corps, deux fois chacun' : 'Tout le corps à chaque séance'}.` : `Pousser (P) : pectoraux, épaules, triceps. Tirer (T) : dos, biceps. Jambes (J). ${{ 2: 'Avec 2 séances, un tour complet prend une semaine et demie : passe à 3 si tu peux.', 3: 'Chaque muscle travaille une fois par semaine.', 4: 'Les trois tournent : la 4e séance reprend le début du tour.' }[state.profile.days]}`}</p>

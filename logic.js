@@ -537,6 +537,7 @@ export const ACCENTS = {
 // Mélange de deux couleurs, calculé ici car les anciens iPhone ne savent pas le faire en CSS.
 export const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
 
+export const STYLES = ['classique', 'verre', 'riviera'];
 export const NOTE_MAX = 200, NAME_MAX = 20;
 export const cleanName = (t) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim() : '');
 export const emptyState = () => ({
@@ -605,7 +606,7 @@ export function readBackup(data) {
     minutes: DURATIONS.includes(data.minutes) ? data.minutes : 60,
     name: cleanName(data.name),
     sound: ['vagues', 'pluie', 'nappe', 'cloche', 'coupe'].includes(data.sound) ? data.sound : 'vagues',
-    style: data.style === 'verre' ? 'verre' : 'classique',
+    style: STYLES.includes(data.style) ? data.style : 'classique',
     accent: Object.hasOwn(ACCENTS, data.accent) ? data.accent : 'jaune',
     gear: data.gear === 'libre' ? 'libre' : 'mixte',
     swaps: Object.fromEntries(Object.entries(data.swaps || {}).filter(([a, b]) => exercise(a) && (exercise(b)?.mode === 'charge' || exercise(b)?.station))),

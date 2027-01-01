@@ -332,3 +332,25 @@ dialog header .link { flex: none; } dialog header h2 { min-width: 0; }
 
 /* Accueil : bonjour et phrase du jour */
 .hello p:first-child { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; } .next .hello p + p { color: #D3D4D8; text-wrap: balance; } .hello .link { padding-left: 0; }
+
+/* Style « Riviera » : soir d'été au bord de la mer. Décor original, entièrement en CSS. */
+:root[data-style=riviera] { --bg: #07181E; --card: #0F262E; --raise: #1A3742; --line: #2B4D59; --soft: #B4C8CD; --cut: 4px 18px 4px 18px; }
+[data-style=riviera] body { background: var(--bg); }
+@media (max-width: 360px) { [data-style=riviera] .next h1 { font-size: 27px; } }
+[data-style=riviera] h1 { font-family: var(--cond); font-weight: 800; text-transform: uppercase; letter-spacing: .01em; line-height: 1.05; }
+[data-style=riviera] .live h1 { text-transform: none; }
+[data-style=riviera] .card, [data-style=riviera] .ex, [data-style=riviera] .note { border-radius: var(--cut); }
+[data-style=riviera] .choice button, [data-style=riviera] .card .choice button, [data-style=riviera] .goals button, [data-style=riviera] .secondary, [data-style=riviera] .minutes button, [data-style=riviera] .stepper button, [data-style=riviera] .ask .choice button, [data-style=riviera] .swatches button { border-radius: 3px 12px 3px 12px; }
+[data-style=riviera] .current, [data-style=riviera] .warm, [data-style=riviera] .ask, [data-style=riviera] .field input, [data-style=riviera] .field select, [data-style=riviera] .memo textarea { border-radius: 3px 14px 3px 14px; }
+[data-style=riviera] .primary { border-radius: var(--cut); background: var(--accent) linear-gradient(100deg, var(--accent) 35%, #FF8A5C); }
+[data-style=riviera] .figure-ex, [data-style=riviera] .thumb { background: linear-gradient(#153641, #0A1D24 80%); border-radius: 3px 14px 3px 14px; }
+[data-style=riviera] .next { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(#0B2A34, #0F262E); border-radius: 0 0 36px 0; }
+[data-style=riviera] .next::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: calc(132px + env(safe-area-inset-top)); background: linear-gradient(90deg, #07181E 30%, rgb(7 24 30 / .35) 75%, transparent), repeating-linear-gradient(transparent 0 5px, rgb(7 24 30 / .55) 5px 7px) bottom / 100% 34px no-repeat, linear-gradient(#0E5563, #0B2A34) bottom / 100% 34px no-repeat, radial-gradient(circle at 84% calc(100% - 34px), #FFD9A0 0 30px, #FFAB66 31px 44px, transparent 45px), linear-gradient(#0C4250, #C9684A 62%, #F2A766 75%); }
+[data-style=riviera] .next .hello { min-height: 92px; max-width: 68%; }
+[data-style=riviera] .next .hello p + p { color: #E4ECEC; }
+[data-style=riviera] .next .body-map .skin { fill: #081A20; }
+[data-style=riviera] .next .l0 { fill: #31505B; }
+[data-style=riviera] .hello p:first-child { font-family: var(--cond); font-size: 26px; font-weight: 800; line-height: 1.15; }
+[data-style=riviera] #tabs { background: #0A1F27; }
+[data-style=riviera] dialog { border-radius: 4px 32px 0 0; }
+[data-style=riviera] #toast { border-radius: var(--cut); }

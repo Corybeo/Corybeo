@@ -12,7 +12,7 @@ Appli web de suivi de musculation, pensée pour l'iPhone. Elle s'installe sur l'
 - **Yoga** : séance guidée de 10, 15 ou 20 min pour débutant. Les postures s'enchaînent seules, avec la respiration et un son au choix (vagues, pluie, nappe, cloche ou coupé), fabriqué dans `sounds.js`. Les postures sont dans `YOGA`, à la fin de `program.js`.
 - **Illustrations** : mouvement animé et machine pour chaque exercice, même personnage partout, muscles travaillés en jaune. Dessins faits pour l'appli, sans image externe.
 - **Calories** : dépense estimée avant, pendant et après la séance (effort × poids × durée, valeurs `met` et `METS` de `program.js`). Une option la cache.
-- **Style** : « Classique » ou « Verre » (transparences et reflets, règles `[data-style=verre]` à la fin de `styles.css`).
+- **Style** : « Classique », « Verre » (transparences et reflets) ou « Riviera » (soir d'été au bord de la mer, décor original dessiné en CSS). Règles `[data-style=…]` dans `styles.css`.
 - **Couleur** : huit couleurs d'accent au choix dans les réglages (`ACCENTS` dans `logic.js`).
 - **Notes** : une note libre par exercice (réglage du siège, prise), affichée à chaque séance.
 - **Carte des muscles** : pendant la séance, muscles à venir, commencés et terminés.

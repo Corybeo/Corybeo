@@ -401,7 +401,7 @@ test('couleurs : lisibles sur fond sombre et avec du texte foncé', () => {
   assert.equal(L.mix('#FFFFFF', '#000000', 0.5), '#808080');
   assert.equal(L.readBackup({ ...L.emptyState(), accent: 'bleu' }).accent, 'bleu');
   assert.equal(L.readBackup({ ...L.emptyState(), accent: 'x' }).accent, 'jaune');
-  assert.deepEqual(['verre', 'x', undefined].map((style) => L.readBackup({ ...L.emptyState(), style }).style), ['verre', 'classique', 'classique']);
+  assert.deepEqual(['verre', 'riviera', 'x', undefined].map((style) => L.readBackup({ ...L.emptyState(), style }).style), ['verre', 'riviera', 'classique', 'classique']);
 });
 
 test('yoga : durée exacte, douleurs respectées, deux côtés, repos à la fin', () => {
